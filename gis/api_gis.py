@@ -112,16 +112,21 @@ def busca(qs):
         else:
             resto.append(p)
     # SS (número/ano, "SS" e a equipe opcionais): índice de SS (gis/robo_ss.py, api_ss.py); "SS …" no começo = só SS
-    ss_itens, so_ss = [], False
+    # "SS …" no começo decide sozinho (mesmo sem o módulo/índice de SS): nunca cai na busca de OS
+    so_ss = bool(re.match(r'^\s*s\.?\s?s\b|^\s*ss(?=\d)', txt, re.I))
+    ss_itens = []
     if SS:
         try:
-            ss_itens, so_ss = SS.busca(txt, lim)
+            ss_itens, _ = SS.busca(txt, lim)
         except Exception:                              # noqa: BLE001 (índice de SS sendo refeito: segue sem)
             ss_itens = []
     # OS (número/ano, com ou sem a equipe na frente): o ativo ligado a ela (gera_os_gis.py)
     m_os = re.search(r'(\d{1,7})\s*/\s*(\d{4})(?!\d)', txt)
     if so_ss:
-        return 200, {'ok': True, 'q': txt, 'chave': SS.chave_ss(txt, ano2=True), 'filtro': ['SS'], 'itens': ss_itens}
+        r = {'ok': True, 'q': txt, 'chave': SS.chave_ss(txt, ano2=True) if SS else None, 'filtro': ['SS'], 'itens': ss_itens}
+        if not ss_itens:
+            r['msg'] = 'Nenhuma SS com esse número no índice de SS.' if SS and SS.db_ss() else 'Índice de SS não disponível.'
+        return 200, r
     if m_os:
         kos = '%d/%s' % (int(m_os.group(1)), m_os.group(2))
         # equipe digitada antes do nº/ano ("OS"/"SS" do começo não contam), comparada por segmentos: "OS 427/2024" mostra
