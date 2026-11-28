@@ -117,4 +117,12 @@ li{margin:3px 0}
 <tr><td>8</td><td>O <span class="t1">T1</span> deve continuar dentro do outro município além da divisa (até o centro de carga)?</td><td><b>Não</b>: para na divisa (ou na entrada da sede). O que vem depois é <span class="t2">T2</span>.</td></tr>
 <tr><td>9</td><td>OS com ponto aproximado (método <code>area</code> do índice) devem receber classe?</td><td><b>Não</b>: ficam só com o alimentador.</td></tr>
 <tr><td>10</td><td>Tocos de até 100 m entre o <span class="t1">T1</span> e o fusível/religador ficam no <span class="t1">T1</span>?</td><td><b>Sim</b> (R1.6).</td></tr>
-</tbody></table></div></main></body></html>
+</tbody></table></div>
+<h2>8. Decisões do João (28/11/2026)</h2>
+<div class="tab"><table><thead><tr><th>#</th><th>Decisão</th><th>Situação na base gerada em 27/11 (<code>os_reclass.sqlite</code>, não reprocessada)</th></tr></thead><tbody>
+<tr><td>1</td><td><span class="t1">T1</span> e <span class="t2">T2</span> seguem as regras acima; <b><span class="t3">T3</span> é tudo o que não for <span class="t1">T1</span> nem <span class="t2">T2</span></b>.</td><td>Igual ao que foi gerado (dúvida 1: ligação depois de fusível fica <span class="t3">T3</span>).</td></tr>
+<tr><td>2</td><td><b>Intermunicipal só se a rede chegar à sede</b> do outro município. A travessia de divisa (A2, ≥ 1 km) <b>não</b> cria <span class="t1">T1</span>.</td><td><b>Diverge.</b> A base usa sede <b>e</b> divisa. 45 alimentadores têm <span class="t1">T1</span> só por âncora de divisa (1.911 km de <span class="t1">T1</span>) e 66 têm sede e divisa (6.791 km de <span class="t1">T1</span>, parte vinda da divisa). Para aplicar: tirar a A2 (<code>MIN_KM_ENTRADA</code> sem efeito) e regerar.</td></tr>
+<tr><td>3</td><td><b>Alimentador num município só pode ter <span class="t1">T1</span>.</b></td><td><b>Diverge</b> da R1.3 (lá ele fica sem <span class="t1">T1</span>). Na base, 210 alimentadores não têm <span class="t1">T1</span> (tinham 2.149 km de <span class="t1">T1</span> no ARGOS 2.0). Falta definir até onde vai esse <span class="t1">T1</span> (ex.: tronco do DJ até a sede/centro de carga, ou o <span class="t1">T1</span> antigo).</td></tr>
+<tr><td>4</td><td>"Relatório jurídico" fica com o João; saiu da lista de tarefas.</td><td>—</td></tr>
+</tbody></table></div>
+<p>Enquanto não houver novo processamento autorizado, o site e a versão usam a classificação de 27/11 como está.</p></main></body></html>

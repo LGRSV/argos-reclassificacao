@@ -188,3 +188,14 @@ Categoria da OS (pelo `esquema`): **inspeção** (`INSP`), **limpeza de faixa** 
 | 8 | O T1 deve continuar dentro do outro município além da divisa (até o centro de carga)? | **Não**: para na divisa (ou na entrada da sede). O que vem depois é T2. |
 | 9 | OS com ponto aproximado (método `area` do índice) devem receber classe? | **Não**: ficam só com o alimentador. |
 | 10 | Tocos de até 100 m entre o T1 e o fusível/religador ficam no T1? | **Sim** (R1.6). |
+
+## 8. Decisões do João (28/11/2026)
+
+| # | Decisão | Situação na base gerada em 27/11 (`os_reclass.sqlite`, não reprocessada) |
+|---|---|---|
+| 1 | T1 e T2 seguem as regras acima; **T3 é tudo o que não for T1 nem T2**. | Igual ao que foi gerado (dúvida 1: ligação depois de fusível fica T3). |
+| 2 | **Intermunicipal só se a rede chegar à sede** do outro município. A travessia de divisa (A2, ≥ 1 km) **não** cria T1. | **Diverge.** A base usa sede **e** divisa. 45 alimentadores têm T1 só por âncora de divisa (1.911 km de T1) e 66 têm sede e divisa (6.791 km de T1, parte vinda da divisa). Para aplicar: tirar a A2 (`MIN_KM_ENTRADA` sem efeito) e regerar. |
+| 3 | **Alimentador num município só pode ter T1.** | **Diverge** da R1.3 (lá ele fica sem T1). Na base, 210 alimentadores não têm T1 (tinham 2.149 km de T1 no ARGOS 2.0). Falta definir até onde vai esse T1 (ex.: tronco do DJ até a sede/centro de carga, ou o T1 antigo). |
+| 4 | "Relatório jurídico" fica com o João; saiu da lista de tarefas. | — |
+
+Enquanto não houver novo processamento autorizado, o site e a versão usam a classificação de 27/11 como está.

@@ -6,3 +6,9 @@
 # caches e temporários
 __pycache__/
 *.pyc
+
+# saídas locais (derivadas da base do Sentinela) e bases locais
+_entregas/
+_trabalho/
+_recebidos/
+bases_locais/
