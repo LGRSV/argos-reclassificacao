@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reclassificação: mapa de teste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site/assets/leaflet/leaflet.css">
+<style>
+:root{--bg:#f2f3f0;--paper:#fbfbf9;--fg:#1b2024;--muted:#5a636a;--line:#d6dad6;--accent:#b8431f;--sel:#f4e6df;--mapbg:#1a2126;
+--vidro:rgba(15,20,23,.86);--vidro-fg:#f3f4f4;--vidro-borda:rgba(255,255,255,.14);
+--T1:#3b82f6;--T2:#22c55e;--T3:#facc15;
+--f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--paper:#111314;--fg:#e7eaeb;--muted:#9aa4ab;--line:#2a2f33;--accent:#f08a5d;--sel:#352b27;--mapbg:#0f1417}}
+:root[data-theme="dark"]{--bg:#000;--paper:#111314;--fg:#e7eaeb;--muted:#9aa4ab;--line:#2a2f33;--accent:#f08a5d;--sel:#352b27;--mapbg:#0f1417}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--f-body);display:grid;grid-template-rows:auto 1fr;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+header h1{font:700 20px/1.1 var(--f-display);margin:0}
+.eyebrow{font:600 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow b{color:var(--accent)}
+header a{font-size:13px;color:var(--accent)}
+.corpo{display:grid;grid-template-columns:340px 1fr;min-height:0}
+aside{overflow:auto;border-right:1px solid var(--line);background:var(--paper);padding:12px 12px 24px}
+#mapa{background:var(--mapbg);min-height:0}
+.grupo{margin:0 0 14px}
+.grupo>b{display:block;font:600 12px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--fg);font:500 13px var(--f-body);padding:7px 12px;min-height:34px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--paper)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--fg);
+font:500 13px var(--f-body);padding:6px 10px;min-height:34px;cursor:pointer}
+.chip i{width:18px;height:4px;border-radius:2px;background:var(--c,#888)}
+.chip i.pt{width:10px;height:10px;border-radius:50%}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip[aria-pressed="false"] i{background:transparent;outline:1px solid var(--muted)}
+.al{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:none;color:var(--fg);padding:8px 10px;margin:0 0 6px;cursor:pointer;font:inherit}
+.al[aria-current="true"]{border-color:var(--accent);background:var(--sel)}
+.al b{font:600 14px var(--f-mono)}
+.al span{display:block;font-size:12px;color:var(--muted)}
+.barra{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:6px 0 2px;background:var(--line)}
+.barra i{display:block;height:100%}
+.km{font:12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+#diag{font:12px/1.4 var(--f-mono);color:var(--muted);white-space:pre-wrap;margin-top:10px}
+.leaflet-container{font:13px var(--f-body)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--vidro);color:var(--vidro-fg);border:1px solid var(--vidro-borda);box-shadow:0 2px 8px rgb(0 0 0/.35)}
+.leaflet-popup-content{margin:10px 12px;line-height:1.45}
+.leaflet-popup-content b.cod{font:600 13px var(--f-mono)}
+.leaflet-container a.leaflet-popup-close-button{color:#ccc}
+.cls{display:inline-block;font:700 11px/1 var(--f-mono);padding:3px 5px;border-radius:4px;color:#10151a}
+.rot-mun{background:none;border:0;box-shadow:none;color:#fff;font:600 12px var(--f-display);letter-spacing:.04em;text-shadow:0 0 3px #000,0 0 6px #000}
+.rot-mun::before{display:none}
+.raiz{background:#10151a;color:#fff;border:2px solid #fff;border-radius:5px;font:700 11px/16px var(--f-mono);text-align:center;box-shadow:0 1px 4px rgb(0 0 0/.5)}
+.leg{background:var(--vidro);color:var(--vidro-fg);border:1px solid var(--vidro-borda);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--f-body)}
+.leg i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+@media (max-width:760px){.corpo{grid-template-columns:1fr;grid-template-rows:1fr 44%}aside{order:2;border-right:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <span class="eyebrow"><b>ARGOS</b> · Versão · Reclassificação</span>
+  <h1>Mapa de teste dos trechos</h1>
+  <a href="REGRAS_RECLASSIFICACAO.html">Regras</a><a href="RELATORIO_RECLASSIFICACAO.html">Relatório</a>
+</header>
+<div class="corpo">
+  <aside>
+    <div class="grupo"><b>Classe mostrada</b>
+      <div class="seg" id="modo"><button type="button" data-m="novo" aria-pressed="true">ARGOS (nova)</button><button type="button" data-m="gis" aria-pressed="false">GIS (anterior)</button></div>
+    </div>
+    <div class="grupo"><b>Camadas</b>
+      <div class="chips" id="cams">
+        <button type="button" class="chip" data-k="T1" aria-pressed="true" style="--c:var(--T1)"><i></i>T1</button>
+        <button type="button" class="chip" data-k="T2" aria-pressed="true" style="--c:var(--T2)"><i></i>T2</button>
+        <button type="button" class="chip" data-k="T3" aria-pressed="true" style="--c:var(--T3)"><i></i>T3</button>
+        <button type="button" class="chip" data-k="ini" aria-pressed="true" style="--c:#fff"><i class="pt"></i>Início de trecho</button>
+        <button type="button" class="chip" data-k="os" aria-pressed="true" style="--c:#e879f9"><i class="pt"></i>OS</button>
+        <button type="button" class="chip" data-k="mun" aria-pressed="true" style="--c:#fff"><i></i>Divisas</button>
+      </div>
+    </div>
+    <div class="grupo"><b>OS (cor = classe nova do trecho)</b>
+      <div class="chips" id="grupos">
+        <button type="button" class="chip" data-g="manutencao" aria-pressed="true">Manutenção</button>
+        <button type="button" class="chip" data-g="limpeza" aria-pressed="true">Limpeza</button>
+        <button type="button" class="chip" data-g="inspecao" aria-pressed="true">Inspeção</button>
+      </div>
+    </div>
+    <div class="grupo"><b>Fundo</b>
+      <div class="seg" id="fundo"><button type="button" data-f="sat" aria-pressed="true">Satélite</button><button type="button" data-f="ruas" aria-pressed="false">Ruas</button></div>
+    </div>
+    <div class="grupo"><b>Alimentadores de amostra</b><div id="lista"></div></div>
+    <div id="diag"></div>
+  </aside>
+  <div id="mapa"></div>
+</div>
+<script src="../../site/assets/leaflet/leaflet.js"></script>
+<script src="mapa_teste_dados.js"></script>
+<script>
+(function () {
+  const D = window.RECLASS_TESTE;
+  const diag = document.getElementById('diag');
+  if (!D) { diag.textContent = 'Sem mapa_teste_dados.js: rode gera_reclass.py.'; return; }
+  const COR = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
+  const PESO = { T1: 4, T2: 2.6, T3: 1.5 };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nf = (n, d = 1) => (n || 0).toLocaleString('pt-BR', { maximumFractionDigits: d });
+  const badge = c => `<span class="cls" style="background:${COR[c] || '#999'}">${esc(c)}</span>`;
+  const map = L.map('mapa', { preferCanvas: true, zoomControl: true, attributionControl: true });
+  const rend = L.canvas({ padding: 0.3, tolerance: 6 });
+  const SAT = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagens © Esri' });
+  const RUAS = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
+  SAT.addTo(map);
+  const est = { modo: 'novo', T1: true, T2: true, T3: true, ini: true, os: true, mun: true, g: { manutencao: true, limpeza: true, inspecao: true } };
+  const grp = { mun: L.layerGroup().addTo(map) };
+  // divisas municipais e núcleos urbanos
+  D.municipios.forEach(m => {
+    m.r.forEach(r => L.polyline(r, { renderer: rend, color: '#ffffff', weight: 1.4, opacity: .85, dashArray: '6 5', interactive: false }).addTo(grp.mun));
+  });
+  D.urbanos.forEach(u => u.r.forEach(r => L.polygon(r, { renderer: rend, color: '#ffffff', weight: 1, opacity: .6, fillColor: '#ffffff', fillOpacity: .08, interactive: false }).addTo(grp.mun)));
+  // camadas por alimentador
+  const AL = {};
+  const vistos = new Set();
+  let dup = 0, ntr = 0, nos = 0;
+  D.als.forEach(a => {
+    const g = { novo: { T1: L.layerGroup(), T2: L.layerGroup(), T3: L.layerGroup() }, gis: { T1: L.layerGroup(), T2: L.layerGroup(), T3: L.layerGroup() },
+      ini: L.layerGroup(), os: { manutencao: L.layerGroup(), limpeza: L.layerGroup(), inspecao: L.layerGroup() }, extra: L.layerGroup(), caixa: null };
+    a.trechos.forEach(t => {
+      if (vistos.has(t.id)) { dup++; return; }
+      vistos.add(t.id); ntr++;
+      const pl = L.polyline(t.ls, { renderer: rend, color: COR[t.c], weight: PESO[t.c], opacity: .95, lineCap: 'round', lineJoin: 'round' });
+      pl.bindPopup(`<b class="cod">${esc(t.id)}</b> ${badge(t.c)}<br>${nf(t.km, 2)} km${t.n > 3 ? ` · ${t.n - 1}ª ramificação` : ''}<br>Início: ${esc(t.ini)}${t.pai ? `<br>Nasce em: <span class="cod">${esc(t.pai)}</span>` : ''}`);
+      pl.addTo(g.novo[t.c]);
+      const b = pl.getBounds(); g.caixa = g.caixa ? g.caixa.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast());
+      if (t.p && (t.c !== 'T3' || t.km >= 0.3)) {
+        L.circleMarker(t.p, { renderer: rend, radius: t.c === 'T1' ? 6 : 4, color: '#10151a', weight: 1.5, fillColor: COR[t.c], fillOpacity: 1 })
+          .bindPopup(`Início de <b class="cod">${esc(t.id)}</b> ${badge(t.c)}<br>${esc(t.ini)}<br>${nf(t.km, 2)} km`).addTo(g.ini);
+      }
+    });
+    Object.entries(a.gis).forEach(([c, ls]) => ls.forEach(l => L.polyline(l, { renderer: rend, color: COR[c] || '#999', weight: PESO[c] || 1.5, opacity: .95, interactive: false }).addTo(g.gis[c] || g.gis.T3)));
+    a.os.forEach(o => {
+      const [la, lo, c, gr, esq, num, tr, cg, cri] = o;
+      if (!g.os[gr]) return;
+      nos++;
+      L.circleMarker([la, lo], { renderer: rend, radius: 4.5, color: '#ffffff', weight: 1.2, fillColor: COR[c], fillOpacity: 1 })
+        .bindPopup(`<b class="cod">${esc(num)}</b><br>${esc(esq)}<br>Trecho <span class="cod">${esc(tr)}</span> ${badge(c)}<br>Antes (GIS): ${cg ? badge(cg) : '—'} · ${esc(cri)}`)
+        .addTo(g.os[gr]);
+    });
+    const r = a.raiz;
+    L.marker([r.lat, r.lon], { title: 'Raiz ' + a.cod, icon: L.divIcon({ className: 'raiz', html: 'SE', iconSize: [28, 20], iconAnchor: [14, 10] }) }).bindPopup(`<b class="cod">${esc(a.cod)}</b> — raiz<br>${esc(r.como)} ${esc(r.equipamento || '')}<br>${esc(r.se)} a ${nf(r.dist_se_m / 1000, 1)} km`).addTo(g.extra);
+    a.destinos.forEach(d => {
+      if (!d.ponto) return;
+      L.circleMarker(d.ponto, { renderer: rend, radius: 8, color: '#3b82f6', weight: 3, fillColor: '#ffffff', fillOpacity: .9 })
+        .bindTooltip(`${d.municipio} (${d.tipo})`, { permanent: false }).bindPopup(`Destino do T1: <b>${esc(d.municipio)}</b><br>${d.tipo === 'cidade' ? 'entrada na cidade ' + esc(d.nucleo) : 'entrada rural'} · ${nf(d.km)} km de rede no município`).addTo(g.extra);
+    });
+    AL[a.cod] = g;
+  });
+  // rótulos dos municípios
+  D.municipios.forEach(m => {
+    let best = null;
+    m.r.forEach(r => { if (!best || r.length > best.length) best = r; });
+    if (!best) return;
+    const c = L.polygon(best).getBounds().getCenter();
+    L.tooltip({ permanent: true, direction: 'center', className: 'rot-mun', interactive: false }).setLatLng(c).setContent(esc(m.nome)).addTo(grp.mun);
+  });
+  let atual = null;
+  function aplica() {
+    Object.entries(AL).forEach(([cod, g]) => {
+      const on = cod === atual || atual === '*';
+      ['novo', 'gis'].forEach(m => ['T1', 'T2', 'T3'].forEach(c => {
+        const ver = on && est.modo === m && est[c];
+        ver ? g[m][c].addTo(map) : g[m][c].remove();
+      }));
+      (on && est.ini && est.modo === 'novo') ? g.ini.addTo(map) : g.ini.remove();
+      Object.entries(g.os).forEach(([gr, l]) => (on && est.os && est.g[gr]) ? l.addTo(map) : l.remove());
+      on ? g.extra.addTo(map) : g.extra.remove();
+    });
+    est.mun ? grp.mun.addTo(map) : grp.mun.remove();
+    // ordem: T3 embaixo, T1 por cima
+    Object.values(AL).forEach(g => ['T2', 'T1'].forEach(c => g[est.modo][c].eachLayer(l => l.bringToFront && l.bringToFront())));
+  }
+  const lista = document.getElementById('lista');
+  D.als.forEach(a => {
+    const tot = (a.km.T1 + a.km.T2 + a.km.T3) || 1;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'al'; b.dataset.cod = a.cod;
+    b.innerHTML = `<b>${esc(a.cod)}</b><span>${esc(a.motivo)}</span>
+      <div class="barra">${['T1', 'T2', 'T3'].map(c => `<i style="width:${100 * a.km[c] / tot}%;background:${COR[c]}"></i>`).join('')}</div>
+      <span class="km">T1 ${nf(a.km.T1, 0)} · T2 ${nf(a.km.T2, 0)} · T3 ${nf(a.km.T3, 0)} km · ${a.municipios.length} mun. · ${a.os.length} OS</span>`;
+    b.onclick = () => escolhe(a.cod);
+    lista.appendChild(b);
+  });
+  function escolhe(cod) {
+    atual = cod;
+    lista.querySelectorAll('.al').forEach(b => b.setAttribute('aria-current', String(b.dataset.cod === cod)));
+    aplica();
+    const g = AL[cod];
+    if (g && g.caixa) map.fitBounds(g.caixa, { padding: [24, 24] });
+    try { history.replaceState(null, '', '#' + cod); } catch (e) {}
+  }
+  const liga = (sel, fn) => document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+  liga('#modo button', b => { est.modo = b.dataset.m; document.querySelectorAll('#modo button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); aplica(); });
+  liga('#fundo button', b => { const s = b.dataset.f === 'sat'; (s ? SAT : RUAS).addTo(map); (s ? RUAS : SAT).remove(); document.querySelectorAll('#fundo button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  liga('#cams .chip', b => { const k = b.dataset.k; est[k] = !est[k]; b.setAttribute('aria-pressed', String(est[k])); aplica(); });
+  liga('#grupos .chip', b => { const k = b.dataset.g; est.g[k] = !est.g[k]; b.setAttribute('aria-pressed', String(est.g[k])); aplica(); });
+  const leg = L.control({ position: 'bottomright' });
+  leg.onAdd = () => { const d = L.DomUtil.create('div', 'leg'); d.innerHTML = '<i style="background:#3b82f6;height:5px"></i>T1 intermunicipal<br><i style="background:#22c55e"></i>T2 1ª ramificação<br><i style="background:#facc15;height:3px"></i>T3 2ª ramificação em diante<br><span style="opacity:.8">círculo grande vazado = destino do T1</span>'; return d; };
+  leg.addTo(map);
+  diag.textContent = `gerado ${D.gerado}\n${D.als.length} alimentadores · ${ntr} trechos desenhados · ${dup} trechos repetidos · ${nos} OS`;
+  window.RECLASS_DIAG = { als: D.als.length, trechos: ntr, repetidos: dup, os: nos };
+  map.setView([-10.2, -48.3], 7);
+  const h = decodeURIComponent(location.hash.slice(1));
+  escolhe(AL[h] ? h : D.als[0].cod);
+})();
+</script>
+</body>
+</html>

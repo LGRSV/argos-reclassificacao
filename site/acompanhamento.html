@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="refresh" content="20">
+<title>ARGOS · Acompanhamento</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icones/favicon-32.png">
+<script>(function(){var t;try{t=localStorage.getItem('tema')}catch(e){}document.documentElement.dataset.theme=t==='claro'?'light':'dark'})()</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body)}
+.top{height:76px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative}
+.logo{font:700 28px var(--f-mono);letter-spacing:.25em;color:var(--fg);text-align:center}
+.logo span{display:block;font-size:9px;letter-spacing:.5em;color:var(--muted);margin-top:3px}
+.logo span:before,.logo span:after{content:'';display:inline-block;width:20px;height:1px;vertical-align:middle;background:var(--accent);margin:0 9px}
+main{max-width:980px;margin:auto;padding:32px 16px 48px}
+h1{font:600 22px var(--f-body);margin:0}
+.sub{color:var(--muted);font:var(--t-xs) var(--f-mono);letter-spacing:.08em;margin:6px 0 24px}
+.barra{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 0 8px}
+.barra i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.pct{display:flex;justify-content:space-between;color:var(--muted);font:12px var(--f-mono);margin-bottom:28px}
+h2{font:700 var(--t-xs) var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+li{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:14px 16px;display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start}
+li b{font-weight:600}
+li small{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
+.st{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:6px;text-align:center}
+.ok .st{color:#22c55e;background:rgb(34 197 94/.12)}
+.run{border-color:var(--accent)}.run .st{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.todo .st{color:var(--muted);background:var(--hover)}
+.prev{font:12px var(--f-mono);color:var(--muted);white-space:nowrap;text-align:right}
+.run .prev{color:var(--accent)}
+.tab{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden;font-size:14px}
+.tab th,.tab td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.tab th{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tab td:last-child{font-family:var(--f-mono);text-align:right}
+.nota{color:var(--muted);font-size:13px;margin-top:10px}
+@media (max-width:640px){li{grid-template-columns:1fr}.prev{text-align:left}}
+</style></head><body>
+<header class="top"><div class="logo">ARGOS<span>ACOMPANHAMENTO</span></div></header>
+<main>
+<h1>Base GIS no mapa · busca de ativos, OS e rede T1/T2/T3</h1>
+<p class="sub">ATUALIZA SOZINHA A CADA 20 S · ÚLTIMA ATUALIZAÇÃO 27/11 19:58 · INÍCIO 15:20 · PREVISÃO DE TÉRMINO: 1.0 ~23:30 · 2.0 + double check ~01:00 </p>
+<div class="barra"><i style="width:55%"></i></div>
+<div class="pct"><span>55% concluído</span><span>8 de 18 etapas</span></div>
+
+<p class="nota" style="border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin:0 0 18px;color:var(--fg)"><b>Atraso:</b> entre 17:46 e 19:50 o computador entrou em suspensão/bloqueio e todos os agentes pararam (nenhum dado se perdeu). Retomado às 19:55. Situação: interface, robôs e reclassificação já estão na verificação; T3 e faixa ainda finalizando; renderização leve (tiles) reiniciada. Dica: deixe o PC sem suspender até o fim.</p>
+<h2>Seus pedidos neste chat · double check</h2>
+<ol>
+<li class="ok"><span class="st">Feito</span><div><b>1. Fazer o ARGOS funcionar a partir da base GIS, com plotagem no mapa; satélite já de início; botão para outra visualização (com nome); busca sem mudar de página, ativo aparece no mapa com as informações do QGIS; busca por UC e ID do GIS "de qualquer jeito", com menu suspenso; só dar zoom</b><small>Feito e verificado. Índice com 3,3 mi de ativos + 818 mil UCs; menu "Base GIS" enquanto digita; escolher só dá zoom, marca o ponto e abre o cartão com os campos do QGIS. A visualização alternativa se chama "Ruas" (botão Satélite | Ruas). Coordenadas conferidas: desvio máximo 0,008 m.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>2. Abrir no navegador e um acompanhamento do que está sendo resolvido, com os passos</b><small>Feito: ARGOS em http://localhost:8765/central/ e esta página.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>3. "Aqui já não pesquisa" (print do satélite)</b><small>Causa achada pelos verificadores: em tela cheia o voo era anulado e o cartão ficava invisível. Corrigido; reteste no teste final integrado.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>4. Fez a nova plotagem da base? Percebeu que tem mais alimentadores?</b><small>Feito: rede T1/T2 redesenhada a partir dos vãos MT do GIS; 322 alimentadores com linha (antes 306), incluindo os novos.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>5. Tanto faz, pode procurar por ID, poste ou qualquer coisa</b><small>Feito: ID do GIS, nº do poste, código, UC (com/sem "UC", zeros, traços), tombamento, nome de SE, começo ou fim do número, "poste 123", "trafo 57…".</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>6. Rodar agentes verificadores experientes, testar de fato e avaliar desempenho</b><small>Feito: 4 verificadores (API × GIS, navegador, rede, funções/animação); todos os achados críticos corrigidos. Nova rodada no workflow.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>7. No GIS não tem 330 ou 327 alimentadores? Está atualizando com base no GIS?</b><small>Respondido: 330 reais (327 no padrão + AUACL61, LD03010153 só BT, AL01090074 com 1 trafo). Desenho e busca saem do GIS.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>8. Tirar o botão Ranking</b><small>Feito no mapa. No Painel e na Carteira ficou (não pedido).</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>9. T1 e T2 estão pegando do cadastro do GIS?</b><small>Sim: campo TIPO_TRECHO do GIS. Perguntei se preferia o campo Uso (Tronco/Ramal); sem resposta, mantive TIPO_TRECHO.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>10. OS Status liga pelo ID de instalação; sem ele, o ativo mais provável pelas coordenadas</b><small>Feito: 83,5% pelo ID de instalação (ESTRUTURA 190-&lt;Id&gt;), 6,6% pela coordenada. Busca por OS leva ao ativo.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>11. Pode ter mudado a topologia; certifique-se de que estão funcionando</b><small>Confirmado: ~60 mil IDs de instalação de OS antigas não existem mais no GIS. Tratados pela cascata (abaixo).</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>12. Os agentes são Opus 5.5 pensamento alto? Pôr um agente para revisar funções e a animação global</b><small>Respondido: os primeiros 3 eram Opus 5.5 em esforço padrão; o de funções/animação e os do workflow rodam com esforço alto. Achados aplicados.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>13. Organizar a pasta do ARGOS; robô para procurar SS; robô para achar a OS Status e as bases da Crítica mais atualizadas</b><small>Robôs em andamento (frente 4 do workflow). Organização da pasta: no fim, junto com a mudança para a Jarvis.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>14. Prazo estimado; não cometer erros de renderização; erros de plotagem — verificar coordenadas (print)</b><small>Respondido (~3 h). Coordenadas conferidas. Os pontos vermelhos do print são focos de Queimadas a até 5 km da rede, não erro de coordenada.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>15. Posso ter cancelado algo sem querer</b><small>Retomado: era a ligação das OS; nada se perdeu.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>16. Colocar T1, T2 e T3 direto plotados na visão satélite, otimizando a renderização</b><small>Em andamento (frente 1): T3 em blocos de canvas, só o visível, dados fatiados por área.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>17. Não cometer o erro antigo de duplicação de faixa e manutenção; ao clicar em Mapa, vir em tela cheia</b><small>Em andamento (frentes 1 e 2).</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>18. As classificações seguem o GIS? Previsão de cada task no acompanhamento, mais bonito, com a cara do ARGOS</b><small>Feito o visual e as previsões. Resposta: o desenho segue o GIS; NAE, Faixa, Inspeção e Manutenção ainda usam a classificação antiga. Isso muda na versão reclassificada.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>19. Pôr o olho do ARGOS dentro do mapa; mapa já em tela cheia; retirar a opção de selecionar o alimentador</b><small>Em andamento (frente 2).</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>20. Fazer o máximo; rodar no ultracode se precisar</b><small>Feito: workflow com 5 frentes (implementar → verificar → corrigir) + teste integrado.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>21. Melhorar o design da legenda da Faixa (compacta como os cartões de cima); o filtro por Vencimento parece errado</b><small>Em andamento (frente 2).</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>22. Revisar a faixa: "até o final do ramal" deve ir do ativo início até o fim do trecho, na ponta</b><small>Em andamento (frente 3): percorre a topologia do GIS a jusante até todas as pontas.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>23. Criar uma versão ARGOS em cópia, aberta em outra aba, com "VERSÃO" no cabeçalho; reclassificação de trechos; OS na classificação nova; documento de regras antes</b><small>Em andamento: agente da reclassificação (documento primeiro) + montador da versão em paralelo.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>24. Mudança: T1 intermunicipal; T2 = ramal igual ao 2.0 com T2-A, T2-B pelas proteções; T3 depois da chave fusível ou faca</b><small>Em andamento com essas regras (agente dedicado). A frente 5 do workflow, feita com a regra antiga, será descartada.</small></div><span class="prev"></span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>25. 9,9% sem ativo — todas as OS teriam que aparecer</b><small>Cascata pronta: 83,5% pelo ID de instalação · 11,6% pelo código do equipamento · 0,3% pela abrangência · 3,8% por área aproximada (alimentador/município) · 0,8% (4.519) sem localização, só na busca. Falta a API usar a área (depois do workflow).</small></div><span class="prev"></span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>26. A lista da busca devia ser infinita ao rolar</b><small>A fazer depois do workflow (arquivo da frente 2).</small></div><span class="prev"></span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>27. Mover o ARGOS para a pasta Jarvis; acelerar; trabalhar a 2.0 em paralelo</b><small>Mudança: no fim. Aceleração: montador da 2.0 já rodando em paralelo.</small></div><span class="prev"></span></li>
+<li class="ok"><span class="st">Feito</span><div><b>28. Organizar os prompts no acompanhamento com o que foi feito ou não</b><small>Esta seção.</small></div><span class="prev"></span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>29. (Pendências minhas, não pedidas diretamente)</b><small>OS no cartão do ativo · UCs sem coordenada no cadastro (~988 mil) posicionadas pelo trafo · Painel/Carteira com Ranking.</small></div><span class="prev"></span></li>
+</ol>
+
+<h2>Em andamento e próximas</h2>
+<ol>
+<li class="run"><span class="st">Fazendo</span><div><b>Workflow com 5 frentes em paralelo</b><small>Cada frente: implementação → verificador adversarial em navegador real → corretor · Opus 5.5, esforço alto</small></div><span class="prev">até 18:15</span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>Frente 1 · T1, T2 e T3 plotados no satélite</b><small>T3 (76 mil km) em blocos de canvas, só o visível, dados fatiados por área · sem duplicar com Faixa/Manutenção</small></div><span class="prev">até 18:00</span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>Frente 2 · Interface do mapa</b><small>Mapa abre em tela cheia · olho do ARGOS dentro do mapa · sai a seleção de alimentador · legendas compactas no padrão dos cartões de cima · filtro de Vencimento corrigido</small></div><span class="prev">até 18:00</span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>Frente 3 · Faixa "até o final do ramal"</b><small>Do ativo início até todas as pontas a jusante, pela topologia do GIS (chave NA é fronteira) · comparação antigo × novo</small></div><span class="prev">até 18:10</span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>Frente 4 · Robôs</b><small>Robô que acha no PC a OS_STATUS e as bases da Crítica mais novas · robô de SS: índice, ligação ao ativo e busca no mapa</small></div><span class="prev">até 18:00</span></li>
+<li class="run"><span class="st">Fazendo</span><div><b>Frente 5 · Reclassificação ARGOS (versão separada)</b><small>Documento de regras primeiro · T1 intermunicipal, T2 1ª ramificação, T3 2ª ramificação (chaves/trip) · OS de manutenção e limpeza na classificação nova</small></div><span class="prev">até 18:15</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>Teste final integrado</b><small>Ponta a ponta na Central, celular, tema claro, desempenho</small></div><span class="prev">até 18:35</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>Fronteira = só divisas municipais</b><small>Divisas tracejadas com o nome de cada município (como no print), sem regionais/polos e sem a animação de níveis; liga/desliga só desenha por cima, sem mexer no zoom. Logo depois da frente de interface.</small></div><span class="prev">até 18:30</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>Os 4 alimentadores sem vão MT no mapa (opcional)</b><small>LD03010153 (só BT), AL01090074, GG01116257, AUACL61 como ponto, para o total bater 330 — aguardando sua resposta.</small></div><span class="prev">—</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>Regra das OS de faixa no gerador da faixa</b><small>Só conta como faixa a OS que NÃO tem a descrição padrão de inspeção e traz km + ativo início/fim ou "até o final do ramal"; duplo check pelo autor (quando houver na base); senão, premissa anterior + aviso no relatório do site. Aplicado na lista de OS do mapa agora; no gerador da faixa logo após a frente do workflow liberar.</small></div><span class="prev">até 23:15</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>Missão de double check (depois de todas as funções)</b><small>Agentes independentes conferem cada um dos seus pedidos desta lista, um por um, no navegador real e contra o GIS, na VERSÃO 2.0 (a que precisa estar correta; a 1.0 é publicada após a integração, com os testes de cada frente); cada pedido sai com APROVADO/REPROVADO + evidência (print, número, consulta). O que reprovar é corrigido e conferido de novo.</small></div><span class="prev">até 19:45</span></li>
+<li class="todo"><span class="st">A fazer</span><div><b>OS no cartão do ativo · organizar a pasta · versão ARGOS em outra aba</b><small>Cópia "ARGOS VERSÃO MANUTENÇÃO" com a reclassificação, aberta em outra aba</small></div><span class="prev">até 19:15</span></li>
+</ol>
+
+<h2>Concluído</h2>
+<ol>
+<li class="ok"><span class="st">Feito</span><div><b>Ligação OS → ativo do GIS</b><small>566.637 OS · 83,5% pelo ID de instalação · 6,6% pela coordenada · 9,9% sem ligação (mais nas antigas: a topologia mudou) · busca por OS já leva ao ativo</small></div><span class="prev">16:20</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Correções da 1ª verificação</b><small>Cartão e botão visíveis · voo em tela cheia · busca 2–3 dígitos de 7 s → 0,25 s · "termina com" · índice espacial (pontos nos cantos) · tombamentos falsos removidos · Esc no cartão · satélite não trava no quadro escondido · "palmas"+Enter vai ao município</small></div><span class="prev">16:40</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Mapeamento do ARGOS e da base GIS</b></div><span class="prev">15:25</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Índice de busca da base GIS</b><small>3,3 milhões de ativos + 818 mil UCs · coordenadas conferidas contra o QGIS em 40 ativos por camada: desvio máximo 0,008 m</small></div><span class="prev">15:38</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Rede T1/T2 redesenhada pelos vãos MT do GIS</b><small>322 alimentadores com linha (antes 306); cópia do desenho antigo guardada</small></div><span class="prev">15:40</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>API da base GIS no servidor local</b></div><span class="prev">15:45</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Satélite já de início + botão Satélite | Ruas</b></div><span class="prev">15:48</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Menu "Base GIS" na busca; escolher só dá zoom + cartão do QGIS</b></div><span class="prev">15:48</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>Botão Ranking retirado do mapa</b></div><span class="prev">16:05</span></li>
+<li class="ok"><span class="st">Feito</span><div><b>3 verificadores + 1 de funções e animação (Opus 5.5, esforço alto)</b><small>Coordenadas e atributos 100% certos; achados em correção acima</small></div><span class="prev">16:20</span></li>
+</ol>
+
+<h2>Alimentadores no GIS</h2>
+<table class="tab">
+<tr><th>Origem</th><th>Qtde</th></tr>
+<tr><td>Vãos MT (rede desenhável): 327 no padrão + AUACL61</td><td>328</td></tr>
+<tr><td>+ LD03010153 (só BT e trafos, sem vão MT)</td><td>329</td></tr>
+<tr><td>+ AL01090074 (1 trafo)</td><td>330</td></tr>
+<tr><td>ARGOS antes: páginas / desenhados</td><td>322 / 306</td></tr>
+<tr><td>Desenhados agora a partir do GIS</td><td>322</td></tr>
+</table>
+<p class="nota">T1/T2/T3 do desenho = campo TIPO_TRECHO do cadastro GIS. As camadas NAE, Faixa, Inspeção e Manutenção ainda usam a classificação do processamento antigo do ARGOS (comparação na fila acima).</p>
+</main></body></html>

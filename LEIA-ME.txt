@@ -1,0 +1,31 @@
+﻿ARGOS · Manutenção — cópia para rodar no computador
+==================================================
+
+O que é: o site inteiro do /teste/ (a versão de hoje), para abrir no seu PC sem depender do GitHub Pages.
+
+Como abrir (Windows)
+1. Descompacte o zip inteiro numa pasta (por exemplo, Documentos\ARGOS). Não abra de dentro do zip.
+2. Dê dois cliques em "Abrir ARGOS.bat".
+3. Abre uma janela preta e, em seguida, o navegador na Central (http://localhost:8765/central/).
+4. Deixe a janela preta aberta enquanto usa. Para parar, feche a janela.
+   - Se o Windows avisar ("o Windows protegeu o computador"), clique em "Mais informações" > "Executar assim mesmo".
+   - Se o firewall perguntar, pode negar o acesso à rede: o servidor só atende o próprio computador.
+
+Mac e Linux: no terminal, dentro da pasta, rode  ./abrir-argos.sh  (ou  python3 servidor.py ).
+
+Por que não dá para abrir o index.html direto: o navegador bloqueia a leitura dos arquivos de dados e o desenho do
+mapa (workers) quando a página vem de "file://". Por isso o atalho liga um servidor local antes.
+
+O que precisa
+- Internet: o satélite (Esri), as fontes e o Leaflet vêm de fora, como no site. Sem internet o mapa abre sem o satélite.
+- Python (opcional): com ele instalado o atalho usa o servidor.py. Sem Python, usa o servidor.ps1 (PowerShell, que já
+  vem no Windows).
+
+O que muda em relação ao site
+- Os dados são os de hoje. As atualizações automáticas (focos de queimada a cada hora, bases de cada dia) não chegam
+  sozinhas aqui; para atualizar, baixe uma cópia nova. Os focos de queimada "agora" continuam vindo da internet.
+- As faixas salvas (Ctrl+M) e outras preferências ficam no navegador por endereço: as do localhost são separadas das do
+  site publicado (use Exportar/Importar no Ctrl+M para levar de um para o outro).
+
+Atalhos: Ctrl+S satélite (página inicial) · Ctrl+X Raio-X (página inicial) · Ctrl+M limpeza de faixa e Ctrl+I modo
+manutenção (mapa do alimentador).

@@ -1,0 +1,15 @@
+17:46:10 áreas urbanas: 143 anéis
+19:50:31 OS no índice: 566637 (13 sem alimentador)
+19:50:52 40 alimentadores
+19:51:13 80 alimentadores
+19:51:45 120 alimentadores
+19:52:29 160 alimentadores
+19:53:16 200 alimentadores
+19:53:47 240 alimentadores
+19:54:23 280 alimentadores
+19:55:18 320 alimentadores
+19:55:18 322 alimentadores reclassificados (7749 s)
+19:55:29 estado_reclass.txt: 320 alimentadores
+19:56:40 OS em poste de outro alimentador: 10461 ligadas
+19:57:10 os_reclass.sqlite: 1209043 vãos, 566637 OS
+19:57:10 pronto em 7861 s

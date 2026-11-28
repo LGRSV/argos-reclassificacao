@@ -1,0 +1,178 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório antes × depois — reclassificação ARGOS v2</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{color-scheme:dark;--bg:#000;--paper:#111314;--fg:#e7eaeb;--muted:#9aa4ab;--line:#2a2f33;--line-forte:#5f6b73;
+--accent:#f08a5d;--sel:#352b27;--code:#1c2124;--t1:#3b82f6;--t2:#22c55e;--t3:#facc15;
+--f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+--f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.62 var(--f-body);-webkit-font-smoothing:antialiased}
+.topo{background:var(--paper);border-bottom:1px solid var(--line)}
+.topo div{max-width:1020px;margin:0 auto;padding:14px 16px;display:flex;gap:12px;align-items:baseline}
+.topo b{font:700 20px/1 var(--f-display);letter-spacing:.04em;color:var(--accent)}
+.topo span{color:var(--muted);font-size:13px}
+main{max-width:1020px;margin:0 auto;padding:8px 16px 64px}
+h1{font:700 clamp(26px,3.4vw,32px)/1.15 var(--f-display);margin:28px 0 12px}
+h2{font:700 22px/1.2 var(--f-display);margin:36px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font:600 17px/1.3 var(--f-body);margin:24px 0 8px;color:var(--accent)}
+p,li{max-width:78ch}
+a{color:var(--accent)}
+code{font:13px/1.4 var(--f-mono);background:var(--code);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+blockquote{margin:16px 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--paper);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+.tab{overflow-x:auto;margin:12px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 12px/1.3 var(--f-body);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#15181a}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+ul,ol{padding-left:22px}
+li{margin:3px 0}
+.t1{color:var(--t1);font-weight:600}.t2{color:var(--t2);font-weight:600}.t3{color:var(--t3);font-weight:600}
+@media (max-width:600px){body{font-size:14.5px}th,td{padding:6px 8px}}
+</style></head><body><header class="topo"><div><b>ARGOS</b><span>Reclassificação v2 · T1 intermunicipal</span></div></header><main><h1>Relatório antes × depois — reclassificação ARGOS v2</h1>
+<blockquote><p>Gerado em 2026-11-27 19:57 por <code>gera_reclass_v2.py</code> + <code>relatorio_v2.py</code>, seguindo <code>REGRAS_RECLASSIFICACAO_ARGOS.md</code>. "Antes" = ARGOS 2.0 (site atual, <span class="t1">T1</span> unificado); "depois" = v2 (<span class="t1">T1</span> intermunicipal).</p></blockquote>
+<h2>1. Km por classe (322 alimentadores com página no ARGOS)</h2>
+<div class="tab"><table><thead><tr><th>Classe</th><th>Antes (km)</th><th>Depois (km)</th><th>Diferença (km)</th><th>% da rede depois</th></tr></thead><tbody>
+<tr><td><span class="t1">T1</span></td><td class="n">7.123</td><td class="n">8.753</td><td class="n">1.630</td><td class="n">9,3%</td></tr>
+<tr><td><span class="t2">T2</span></td><td class="n">12.888</td><td class="n">10.862</td><td class="n">-2.026</td><td class="n">11,5%</td></tr>
+<tr><td><span class="t3">T3</span></td><td class="n">74.144</td><td class="n">74.541</td><td class="n">396,6</td><td class="n">79,2%</td></tr>
+<tr><td>Total</td><td class="n">94.155</td><td class="n">94.155</td><td class="n">-0,0</td><td class="n">100%</td></tr>
+</tbody></table></div>
+<p>Matriz de mudança (km de rede, vão a vão):</p>
+<div class="tab"><table><thead><tr><th>Antes → depois</th><th>km</th><th>vãos</th></tr></thead><tbody>
+<tr><td><span class="t1">T1</span> → <span class="t1">T1</span></td><td class="n">3.708</td><td class="n">59.422</td></tr>
+<tr><td><span class="t1">T1</span> → <span class="t2">T2</span></td><td class="n">3.136</td><td class="n">74.734</td></tr>
+<tr><td><span class="t1">T1</span> → <span class="t3">T3</span></td><td class="n">278,9</td><td class="n">10.231</td></tr>
+<tr><td><span class="t2">T2</span> → <span class="t1">T1</span></td><td class="n">5.044</td><td class="n">68.210</td></tr>
+<tr><td><span class="t2">T2</span> → <span class="t2">T2</span></td><td class="n">7.726</td><td class="n">104.693</td></tr>
+<tr><td><span class="t2">T2</span> → <span class="t3">T3</span></td><td class="n">117,7</td><td class="n">2.452</td></tr>
+<tr><td><span class="t3">T3</span> → <span class="t3">T3</span></td><td class="n">74.144</td><td class="n">889.301</td></tr>
+</tbody></table></div>
+<p>Trechos: 71.127 antes → 71.886 depois (<span class="t1">T1</span> 112, 0 novos, <span class="t2">T2</span> 1.273, 538 novos, <span class="t3">T3</span> 70.501, 483 novos).</p>
+<h2>2. Validação</h2>
+<div class="tab"><table><thead><tr><th>Métrica</th><th>Resultado</th></tr></thead><tbody>
+<tr><td>Conservação de km e vãos por alimentador</td><td>ok nos 322</td></tr>
+<tr><td>Erros de coerência (vão sem classe, <span class="t1">T1</span> em <span class="t3">T3</span>, <span class="t3">T3</span> antigo mudou, <span class="t1">T1</span> desconectado, nome repetido)</td><td>nenhum</td></tr>
+<tr><td>Vãos com classe e trecho</td><td>1.209.043 de 1.209.043</td></tr>
+<tr><td><span class="t2">T2</span> que não começa em DJ/religador</td><td>0</td></tr>
+<tr><td><span class="t3">T3</span> novo que não começa em faca</td><td>0</td></tr>
+<tr><td>SE na divisa (DJ tratado como do município vizinho)</td><td>nenhum caso nesta base</td></tr>
+<tr><td>Vãos sem topologia (fora da árvore do DJ)</td><td>0 (classe herdada)</td></tr>
+<tr><td>Alimentadores só no GIS, fora desta versão</td><td>GG01116257, LD01104052, LD01926241, PS01112193, PS01251118</td></tr>
+</tbody></table></div>
+<h2>3. <span class="t1">T1</span> intermunicipal</h2>
+<ul><li>Alimentadores <b>com <span class="t1">T1</span></b>: 112 de 322; <b>sem <span class="t1">T1</span></b> (todo dentro de um município, ou só cruzam divisa dentro de <span class="t3">T3</span>): 210.</li><li>Palmas (município do DJ = 1721000): 43 alimentadores, 3 com <span class="t1">T1</span>.</li></ul>
+<div class="tab"><table><thead><tr><th>Âncora</th><th>Situação</th><th>Caminho</th><th>Quantidade</th></tr></thead><tbody>
+<tr><td>divisa</td><td>descartada</td><td>atrás de fusível</td><td class="n">1.077</td></tr>
+<tr><td>divisa</td><td>usada</td><td>livre</td><td class="n">395</td></tr>
+<tr><td>sede</td><td>usada</td><td>atrás de fusível</td><td class="n">12</td></tr>
+<tr><td>sede</td><td>usada</td><td>livre</td><td class="n">101</td></tr>
+</tbody></table></div>
+<p>Divisas descartadas (só cruzadas dentro de <span class="t3">T3</span>): 12.044 km de rede no município de chegada, que ficam <span class="t3">T3</span> (Dúvida 1).</p>
+<p>Sedes alcançadas só atrás de fusível (o <span class="t1">T1</span> vai até o fusível; o resto é <span class="t3">T3</span>):</p>
+<div class="tab"><table><thead><tr><th>Alimentador</th><th>Sede</th><th>Área urbana</th><th>Fusível onde o <span class="t1">T1</span> para</th><th>km do DJ até a sede</th></tr></thead><tbody>
+<tr><td>LD01100001</td><td>Palmas</td><td>PALMAS</td><td><span class="t3">T3-FB</span></td><td class="n">15,1</td></tr>
+<tr><td>LD01105019</td><td>Babaçulândia</td><td>BABACULANDIA</td><td><span class="t3">T3-LL</span></td><td class="n">84,5</td></tr>
+<tr><td>LD02014045</td><td>Sampaio</td><td>SAMPAIO</td><td><span class="t3">T3-N</span></td><td class="n">16,5</td></tr>
+<tr><td>LD02020023</td><td>Brasilândia do Tocantins</td><td>BRASILANDIA DO TOCANTINS</td><td><span class="t3">T3-LB</span></td><td class="n">40,9</td></tr>
+<tr><td>LD02025012</td><td>Pium</td><td>PIUM</td><td><span class="t3">T3-BB</span></td><td class="n">14,2</td></tr>
+<tr><td>LD02059122</td><td>Santa Tereza do Tocantins</td><td>SANTA TEREZA DO TOCANTINS</td><td><span class="t3">T3-AJN</span></td><td class="n">70,6</td></tr>
+<tr><td>LD02110005</td><td>Novo Alegre</td><td>NOVO ALEGRE</td><td><span class="t3">T3-FE</span></td><td class="n">52,3</td></tr>
+<tr><td>LD03005098</td><td>Luzinópolis</td><td>LUZINOPOLIS</td><td><span class="t3">T3-PR</span></td><td class="n">54,5</td></tr>
+<tr><td>LD03014045</td><td>Carrasco Bonito</td><td>CARRASCO BONITO</td><td><span class="t3">T3-PM</span></td><td class="n">28,9</td></tr>
+<tr><td>LD03105019</td><td>Goiatins</td><td>GOIATINS</td><td><span class="t3">T3-OT</span></td><td class="n">76,2</td></tr>
+<tr><td>LD04062013</td><td>Monte Santo do Tocantins</td><td>MONTE SANTO DO TOCANTINS</td><td><span class="t3">T3-FG</span></td><td class="n">23,6</td></tr>
+<tr><td>LD05050008</td><td>Lajeado</td><td>LAJEADO</td><td><span class="t3">T3-NZ</span></td><td class="n">48,6</td></tr>
+</tbody></table></div>
+<h2>4. Chaves faca (<span class="t3">T3</span> novo)</h2>
+<div class="tab"><table><thead><tr><th>Situação da faca (88/80/90 fechada)</th><th>Quantidade</th></tr></thead><tbody>
+<tr><td>abre <span class="t3">T3</span> (cabeça de derivação)</td><td class="n">483</td></tr>
+<tr><td>derivação, mas do lado maior (linha principal)</td><td class="n">621</td></tr>
+<tr><td>em série na linha (seccionamento)</td><td class="n">803</td></tr>
+<tr><td>religador depois (seccionamento)</td><td class="n">1.128</td></tr>
+<tr><td>no caminho do <span class="t1">T1</span> novo</td><td class="n">1.592</td></tr>
+<tr><td>já dentro de <span class="t3">T3</span></td><td class="n">1.847</td></tr>
+<tr><td>sem rede <span class="t1">T1</span>/<span class="t2">T2</span> depois</td><td class="n">0</td></tr>
+</tbody></table></div>
+<p>Rede que virou <span class="t3">T3</span> pelas facas: 396,6 km (12.683 vãos).</p>
+<h2>5. Alimentadores que mais mudaram</h2>
+<div class="tab"><table><thead><tr><th>Alimentador</th><th>SE</th><th>km total</th><th>km que mudou de classe</th><th><span class="t1">T1</span> antes → depois</th><th><span class="t2">T2</span> antes → depois</th><th><span class="t3">T3</span> antes → depois</th></tr></thead><tbody>
+<tr><td>LD03046026</td><td>UHE ISAMU IKEDA</td><td class="n">3.096</td><td class="n">407,6</td><td>34,2 → 437,4</td><td>631,0 → 224,7</td><td>2.431 → 2.434</td></tr>
+<tr><td>LD02424015</td><td></td><td class="n">1.673</td><td class="n">363,4</td><td>103,8 → 307,2</td><td>1.240 → 1.037</td><td>328,7 → 328,7</td></tr>
+<tr><td>LD01414015</td><td></td><td class="n">563,6</td><td class="n">249,8</td><td>210,1 → 138,2</td><td>338,5 → 410,4</td><td>15,0 → 15,0</td></tr>
+<tr><td>LD02072001</td><td>SE PORTO NACIONAL</td><td class="n">1.881</td><td class="n">222,0</td><td>106,9 → 325,1</td><td>316,3 → 96,5</td><td>1.457 → 1.459</td></tr>
+<tr><td>LD02059122</td><td>SE PALMAS II</td><td class="n">2.138</td><td class="n">174,6</td><td>18,7 → 191,9</td><td>373,7 → 200,5</td><td>1.746 → 1.746</td></tr>
+<tr><td>LD01025012</td><td>SE CRISTALÂNDIA</td><td class="n">1.231</td><td class="n">172,4</td><td>46,6 → 197,3</td><td>212,9 → 62,2</td><td>972,0 → 972,0</td></tr>
+<tr><td>LD03010004</td><td>SE ARAGUAÍNA I</td><td class="n">2.299</td><td class="n">162,2</td><td>56,9 → 215,7</td><td>364,8 → 205,2</td><td>1.878 → 1.878</td></tr>
+<tr><td>LD04002091</td><td>SE ALMAS</td><td class="n">1.418</td><td class="n">158,1</td><td>86,1 → 215,1</td><td>253,2 → 103,1</td><td>1.078 → 1.100</td></tr>
+<tr><td>LD05062013</td><td>SE PARAÍSO I</td><td class="n">880,3</td><td class="n">158,0</td><td>35,4 → 186,1</td><td>178,5 → 22,2</td><td>666,4 → 672,0</td></tr>
+<tr><td>LD02110005</td><td>SE ARRAIAS II</td><td class="n">1.585</td><td class="n">148,5</td><td>52,6 → 201,1</td><td>190,4 → 41,9</td><td>1.342 → 1.342</td></tr>
+<tr><td>AL01102271</td><td>SE LUZIMANGUES INDUSTRIAL</td><td class="n">384,4</td><td class="n">135,8</td><td>143,7 → 65,2</td><td>172,1 → 250,6</td><td>68,7 → 68,7</td></tr>
+<tr><td>LD02010153</td><td>SE BERNARDO SAYÃO</td><td class="n">1.259</td><td class="n">131,0</td><td>39,6 → 170,5</td><td>200,3 → 69,3</td><td>1.019 → 1.019</td></tr>
+<tr><td>LD03105019</td><td>SE BIELÂNDIA</td><td class="n">1.597</td><td class="n">129,0</td><td>53,1 → 161,4</td><td>171,9 → 62,4</td><td>1.372 → 1.374</td></tr>
+<tr><td>LD02050008</td><td>SE MIRANORTE</td><td class="n">2.005</td><td class="n">126,5</td><td>94,9 → 125,0</td><td>183,7 → 151,8</td><td>1.727 → 1.729</td></tr>
+<tr><td>LD02010004</td><td>SE ARAGUAÍNA I</td><td class="n">1.279</td><td class="n">123,7</td><td>57,0 → 176,9</td><td>241,0 → 120,0</td><td>980,7 → 981,8</td></tr>
+<tr><td>LD01065015</td><td>SE PEDRO AFONSO</td><td class="n">2.758</td><td class="n">121,1</td><td>62,9 → 177,6</td><td>304,7 → 188,6</td><td>2.391 → 2.392</td></tr>
+<tr><td>LD01095030</td><td>SE XAMBIOÁ II</td><td class="n">924,6</td><td class="n">120,8</td><td>25,2 → 144,7</td><td>204,8 → 85,0</td><td>694,6 → 694,9</td></tr>
+<tr><td>LD01059122</td><td>SE PALMAS II</td><td class="n">1.653</td><td class="n">117,6</td><td>102,5 → 198,8</td><td>283,7 → 171,7</td><td>1.267 → 1.282</td></tr>
+<tr><td>LD02020023</td><td>SE COLINAS</td><td class="n">1.632</td><td class="n">110,0</td><td>45,5 → 152,4</td><td>174,2 → 67,3</td><td>1.413 → 1.413</td></tr>
+<tr><td>LD02003036</td><td>SE ALVORADA</td><td class="n">1.428</td><td class="n">108,2</td><td>61,0 → 167,0</td><td>176,2 → 68,4</td><td>1.190 → 1.192</td></tr>
+</tbody></table></div>
+<h2>6. Exemplos concretos (alimentadores de conferência)</h2>
+<ul><li><b>LD01065015</b> (SE PEDRO AFONSO, 2.758 km): <span class="t1">T1</span> 62,9 → 177,6 km, <span class="t2">T2</span> 304,7 → 188,6 km, <span class="t3">T3</span> 2.391 → 2.392 km. Âncoras usadas: sede Santa Maria do Tocantins (km 57,8), sede Centenário (km 124,0), sede Recursolândia (km 142,4), divisa Bom Jesus do Tocantins (km 2,6), divisa Santa Maria do Tocantins (km 24,7), divisa Santa Maria do Tocantins (km 27,5) e mais 5.<ul><li><code><span class="t1">T1</span></code> 177,6 km desde DJ LD01065015 (de <span class="t1">T1</span> 59,7, <span class="t2">T2-L</span> 24,8, <span class="t2">T2-J</span> 22,7); <code><span class="t2">T2-A</span></code> 13,1 km desde 7900171018 (de <span class="t2">T2-A</span> 13,1); <code><span class="t2">T2-B</span></code> 35,6 km desde 7900371104 (de <span class="t2">T2-B</span> 35,6); <code><span class="t2">T2-C</span></code> 0,6 km desde 7925621104 (de <span class="t2">T2-C</span> 0,6); <code><span class="t2">T2-D</span></code> 14,7 km desde 7925622104 (de <span class="t2">T2-D</span> 14,7); <code><span class="t2">T2-F</span></code> 44,2 km desde 7925730078 (de <span class="t2">T2-F</span> 44,2); <code><span class="t2">T2-G</span></code> 28,9 km desde 7931219078 (de <span class="t2">T2-G</span> 28,9); <code><span class="t2">T2-I</span></code> 0,0 km desde 7949652078 (de <span class="t2">T2-I</span> 0,0); ….</li></ul></li><li><b>LD02059122</b> (SE PALMAS II, 2.138 km): <span class="t1">T1</span> 18,7 → 191,9 km, <span class="t2">T2</span> 373,7 → 200,5 km, <span class="t3">T3</span> 1.746 → 1.746 km. Âncoras usadas: sede Santa Tereza do Tocantins (km 70,6, até o <span class="t3">T3-AJN</span>), sede Lagoa do Tocantins (km 107,1), divisa Aparecida do Rio Negro (km 39,2), divisa Santa Tereza do Tocantins (km 67,8), divisa Palmas (km 72,7), divisa Palmas (km 72,8) e mais 5.<ul><li><code><span class="t1">T1</span></code> 191,9 km desde DJ LD02059122 (de <span class="t2">T2-A</span> 32,3, <span class="t2">T2-G</span> 32,0, <span class="t1">T1</span> 18,0); <code><span class="t2">T2-A</span></code> 5,3 km desde 7920335122 (de <span class="t2">T2-A</span> 5,3); <code><span class="t2">T2-B</span></code> 4,5 km desde 7937535059 (de <span class="t2">T2-B</span> 4,5); <code><span class="t2">T2-C</span></code> 3,2 km desde 7955910059 (de <span class="t2">T2-C</span> 3,2); <code><span class="t2">T2-D</span></code> 2,1 km desde 7923925059 (de <span class="t2">T2-D</span> 2,1); <code><span class="t2">T2-E</span></code> 0,6 km desde 7931689100 (de <span class="t2">T2-E</span> 0,6); <code><span class="t2">T2-F</span></code> 1,1 km desde 7961675122 (de <span class="t2">T2-F</span> 1,1); <code><span class="t2">T2-G</span></code> 0,6 km desde 7925569059 (de <span class="t2">T2-G</span> 0,6); ….</li></ul></li><li><b>AL01031076</b> (SE DUERÉ, 298,5 km): <span class="t1">T1</span> 22,6 → 16,9 km, <span class="t2">T2</span> 17,9 → 23,4 km, <span class="t3">T3</span> 258,1 → 258,3 km. Âncoras usadas: divisa Aliança do Tocantins (km 6,1), divisa Aliança do Tocantins (km 2,8), divisa Dueré (km 4,8), divisa Dueré (km 11,9).<ul><li><code><span class="t1">T1</span></code> 16,9 km desde DJ AL01031076 (de <span class="t1">T1</span> 13,7, <span class="t2">T2-B</span> 3,1); <code><span class="t2">T2-A</span></code> 0,7 km desde 7933637076 (de <span class="t2">T2-A</span> 0,7); <code><span class="t2">T2-B</span></code> 14,0 km desde 7955686076 (de <span class="t2">T2-B</span> 14,0); <code><span class="t2">T2-C</span></code> 0,9 km desde DJ AL01031076 (de <span class="t1">T1</span> 0,9) · novo; <code><span class="t2">T2-D</span></code> 7,8 km desde 7913662076 (de <span class="t1">T1</span> 7,8) · novo.</li></ul></li><li><b>AL01003036</b> (SE ALVORADA, 546,2 km): <span class="t1">T1</span> 4,0 → 25,9 km, <span class="t2">T2</span> 50,9 → 25,5 km, <span class="t3">T3</span> 491,2 → 494,7 km. Âncoras usadas: divisa Figueirópolis (km 25,1).<ul><li><code><span class="t1">T1</span></code> 25,9 km desde DJ AL01003036 (de <span class="t2">T2-F</span> 13,3, <span class="t2">T2-G</span> 9,1, <span class="t1">T1</span> 1,8); <code><span class="t2">T2-A</span></code> 3,9 km desde 7960790036 (de <span class="t2">T2-A</span> 3,9); <code><span class="t2">T2-B</span></code> 2,8 km desde 7951919036 (de <span class="t2">T2-B</span> 2,8); <code><span class="t2">T2-C</span></code> 2,5 km desde 7937111036 (de <span class="t2">T2-C</span> 2,5); <code><span class="t2">T2-D</span></code> 0,2 km desde 7930524036 (de <span class="t2">T2-D</span> 0,2); <code><span class="t2">T2-E</span></code> 5,9 km desde 7900774036 (de <span class="t2">T2-E</span> 5,9); <code><span class="t2">T2-F</span></code> 0,4 km desde 7915026036 (de <span class="t2">T2-F</span> 0,4); <code><span class="t2">T2-G</span></code> 9,1 km desde 7937112036 (de <span class="t2">T2-G</span> 9,1); ….</li></ul></li><li><b>AL01020023</b> (SE COLINAS, 116,6 km): <span class="t1">T1</span> 13,9 → 0,0 km, <span class="t2">T2</span> 10,1 → 18,9 km, <span class="t3">T3</span> 92,6 → 97,8 km. Sem âncora: sem <span class="t1">T1</span>.<ul><li><code><span class="t2">T2</span></code> 9,5 km desde 7929360023 (de <span class="t2">T2</span> 9,5); <code><span class="t2">T2-A</span></code> 0,6 km desde 7929033023 (de <span class="t2">T2-A</span> 0,6); <code><span class="t2">T2-B</span></code> 5,9 km desde DJ AL01020023 (de <span class="t1">T1</span> 5,9) · novo; <code><span class="t2">T2-C</span></code> 2,9 km desde 7925729023 (de <span class="t1">T1</span> 2,9) · novo.</li></ul></li><li><b>AL01099059</b> (SE TAQUARALTO II, 82,5 km): <span class="t1">T1</span> 12,8 → 0,0 km, <span class="t2">T2</span> 11,6 → 19,6 km, <span class="t3">T3</span> 58,2 → 62,9 km. Sem âncora: sem <span class="t1">T1</span>.<ul><li><code><span class="t2">T2-A</span></code> 2,8 km desde 7933766059 (de <span class="t2">T2-A</span> 2,8); <code><span class="t2">T2-B</span></code> 5,3 km desde 7937505059 (de <span class="t2">T2-B</span> 5,3); <code><span class="t2">T2-C</span></code> 3,0 km desde 7933797059 (de <span class="t2">T2-C</span> 3,0); <code><span class="t2">T2-D</span></code> 5,2 km desde DJ AL01099059 (de <span class="t1">T1</span> 5,2) · novo; <code><span class="t2">T2-E</span></code> 3,3 km desde 7900356059 (de <span class="t1">T1</span> 3,3) · novo.</li></ul></li><li><b>AL04060122</b> (SE PALMAS IV, 25,4 km): <span class="t1">T1</span> 10,5 → 0,0 km, <span class="t2">T2</span> 0,0 → 7,9 km, <span class="t3">T3</span> 14,9 → 17,6 km. Sem âncora: sem <span class="t1">T1</span>.<ul><li><code><span class="t2">T2-A</span></code> 4,8 km desde DJ AL04060122 (de <span class="t1">T1</span> 4,8) · novo; <code><span class="t2">T2-B</span></code> 3,1 km desde 7931616122 (de <span class="t1">T1</span> 3,1) · novo.</li></ul></li><li><b>AL01042078</b> (SE ITACAJÁ, 611,4 km): <span class="t1">T1</span> 18,1 → 1,9 km, <span class="t2">T2</span> 55,2 → 70,9 km, <span class="t3">T3</span> 538,1 → 538,6 km. Âncoras usadas: divisa Goiatins (km 1,8).<ul><li><code><span class="t1">T1</span></code> 1,9 km desde DJ AL01042078 (de <span class="t1">T1</span> 1,9); <code><span class="t2">T2-A</span></code> 12,4 km desde 7957441077 (de <span class="t2">T2-A</span> 12,4); <code><span class="t2">T2-B</span></code> 15,1 km desde 7941432077 (de <span class="t2">T2-B</span> 15,1); <code><span class="t2">T2-C</span></code> 27,2 km desde 7934849077 (de <span class="t2">T2-C</span> 27,2); <code><span class="t2">T2-D</span></code> 4,4 km desde DJ AL01042078 (de <span class="t1">T1</span> 4,4) · novo; <code><span class="t2">T2-E</span></code> 11,7 km desde 7900469078 (de <span class="t1">T1</span> 11,7) · novo.</li></ul></li><li><b>LD03010004</b> (SE ARAGUAÍNA I, 2.299 km): <span class="t1">T1</span> 56,9 → 215,7 km, <span class="t2">T2</span> 364,8 → 205,2 km, <span class="t3">T3</span> 1.878 → 1.878 km. Âncoras usadas: sede Carmolândia (km 30,3), sede Aragominas (km 33,6), sede Santa Fé do Araguaia (km 53,2), divisa Carmolândia (km 18,4), divisa Aragominas (km 23,6), divisa Araguaína (km 23,8) e mais 11.<ul><li><code><span class="t1">T1</span></code> 215,7 km desde DJ LD03010004 (de <span class="t1">T1</span> 55,6, <span class="t2">T2-L</span> 30,9, <span class="t2">T2-K</span> 28,7); <code><span class="t2">T2-A</span></code> 6,9 km desde 7913317004 (de <span class="t2">T2-A</span> 6,9); <code><span class="t2">T2-B</span></code> 2,1 km desde 7903690004 (de <span class="t2">T2-B</span> 2,1); <code><span class="t2">T2-C</span></code> 2,5 km desde 7930281056 (de <span class="t2">T2-C</span> 2,5); <code><span class="t2">T2-D</span></code> 1,9 km desde 79157067 (de <span class="t2">T2-D</span> 1,9); <code><span class="t2">T2-E</span></code> 0,2 km desde 7925880056 (de <span class="t2">T2-E</span> 0,2); <code><span class="t2">T2-F</span></code> 26,2 km desde 7900558159 (de <span class="t2">T2-F</span> 26,2); <code><span class="t2">T2-G</span></code> 5,3 km desde 7925150058 (de <span class="t2">T2-G</span> 5,3); ….</li></ul></li><li><b>AL01005098</b> (SE ANANÁS, 269,4 km): <span class="t1">T1</span> 17,4 → 29,4 km, <span class="t2">T2</span> 21,9 → 6,1 km, <span class="t3">T3</span> 230,1 → 233,9 km. Âncoras usadas: divisa Riachinho (km 9,7), divisa Angico (km 28,6).<ul><li><code><span class="t1">T1</span></code> 29,4 km desde DJ AL01005098 (de <span class="t2">T2-A</span> 13,0, <span class="t1">T1</span> 10,1, <span class="t2">T2-C</span> 6,3); <code><span class="t2">T2-A</span></code> 1,1 km desde 7900052124 (de <span class="t2">T2-A</span> 1,1); <code><span class="t2">T2-B</span></code> 0,4 km desde 7930920247 (de <span class="t2">T2-B</span> 0,4); <code><span class="t2">T2-C</span></code> 1,2 km desde 7930909247 (de <span class="t2">T2-C</span> 1,2); <code><span class="t2">T2-D</span></code> 0,9 km desde DJ AL01005098 (de <span class="t1">T1</span> 0,9) · novo; <code><span class="t2">T2-E</span></code> 2,5 km desde 7958332098 (de <span class="t1">T1</span> 2,5) · novo.</li></ul></li><li><b>AL01016065</b> (SE AXIXÁ, 276,1 km): <span class="t1">T1</span> 16,7 → 21,5 km, <span class="t2">T2</span> 9,3 → 2,4 km, <span class="t3">T3</span> 250,1 → 252,2 km. Âncoras usadas: divisa Sítio Novo do Tocantins (km 14,0), divisa Itaguatins (km 20,6).<ul><li><code><span class="t1">T1</span></code> 21,5 km desde DJ AL01016065 (de <span class="t1">T1</span> 12,8, <span class="t2">T2-B</span> 8,7); <code><span class="t2">T2-A</span></code> 0,0 km desde 7965194065 (de <span class="t2">T2-A</span> 0,0); <code><span class="t2">T2-B</span></code> 0,6 km desde 7958346065 (de <span class="t2">T2-B</span> 0,6); <code><span class="t2">T2-C</span></code> 1,8 km desde DJ AL01016065 (de <span class="t1">T1</span> 1,8) · novo.</li></ul></li><li><b>AL01035052</b> (SE COBRAPE, 109,2 km): <span class="t1">T1</span> 10,7 → 7,3 km, <span class="t2">T2</span> 0,0 → 3,4 km, <span class="t3">T3</span> 98,5 → 98,5 km. Âncoras usadas: divisa Lagoa da Confusão (km 7,3).<ul><li><code><span class="t1">T1</span></code> 7,3 km desde DJ AL01035052 (de <span class="t1">T1</span> 7,3); <code><span class="t2">T2-A</span></code> 3,4 km desde DJ AL01035052 (de <span class="t1">T1</span> 3,4) · novo.</li></ul></li><li><b>AL01001037</b> (SE ALIANÇA, 13,3 km): <span class="t1">T1</span> 5,8 → 0,0 km, <span class="t2">T2</span> 0,0 → 5,8 km, <span class="t3">T3</span> 7,4 → 7,4 km. Sem âncora: sem <span class="t1">T1</span>.<ul><li><code><span class="t2">T2-A</span></code> 3,3 km desde DJ AL01001037 (de <span class="t1">T1</span> 3,3) · novo; <code><span class="t2">T2-B</span></code> 2,5 km desde 7933639037 (de <span class="t1">T1</span> 2,5) · novo.</li></ul></li></ul>
+<h2>7. OS na classificação nova</h2>
+<p>Total de OS (índice + OS do site): 566.637.</p>
+<div class="tab"><table><thead><tr><th>Método de ligação</th><th>OS</th><th>%</th></tr></thead><tbody>
+<tr><td>perto</td><td class="n">164.511</td><td class="n">29,0%</td></tr>
+<tr><td>poste</td><td class="n">157.692</td><td class="n">27,8%</td></tr>
+<tr><td>chave</td><td class="n">132.681</td><td class="n">23,4%</td></tr>
+<tr><td>sem_al_site</td><td class="n">44.062</td><td class="n">7,8%</td></tr>
+<tr><td>sem</td><td class="n">38.258</td><td class="n">6,8%</td></tr>
+<tr><td>perto_longe</td><td class="n">21.358</td><td class="n">3,8%</td></tr>
+<tr><td>poste_site</td><td class="n">4.043</td><td class="n">0,7%</td></tr>
+<tr><td>vaos_site</td><td class="n">4.032</td><td class="n">0,7%</td></tr>
+</tbody></table></div>
+<div class="tab"><table><thead><tr><th>Categoria</th><th>OS</th><th>com classe nova</th><th>mudaram de classe</th><th><span class="t1">T1</span>→<span class="t2">T2</span></th><th><span class="t2">T2</span>→<span class="t1">T1</span></th><th><span class="t1">T1</span>/<span class="t2">T2</span>→<span class="t3">T3</span> (faca)</th></tr></thead><tbody>
+<tr><td>manutencao</td><td class="n">231.819</td><td class="n">205.995</td><td class="n">60.612</td><td class="n">23.741</td><td class="n">31.484</td><td class="n">5.387</td></tr>
+<tr><td>inspecao</td><td class="n">213.880</td><td class="n">187.600</td><td class="n">62.799</td><td class="n">42.848</td><td class="n">8.678</td><td class="n">11.273</td></tr>
+<tr><td>limpeza_faixa</td><td class="n">84.451</td><td class="n">77.651</td><td class="n">24.766</td><td class="n">17.750</td><td class="n">2.900</td><td class="n">4.116</td></tr>
+<tr><td>outros</td><td class="n">36.487</td><td class="n">13.071</td><td class="n">3.581</td><td class="n">2.076</td><td class="n">1.090</td><td class="n">415</td></tr>
+</tbody></table></div>
+<p>OS executadas de limpeza de faixa por classe (antes → depois):</p>
+<div class="tab"><table><thead><tr><th>Classe</th><th>Antes</th><th>Depois</th></tr></thead><tbody>
+<tr><td><span class="t1">T1</span></td><td class="n">21.851</td><td class="n">4.710</td></tr>
+<tr><td><span class="t2">T2</span></td><td class="n">7.674</td><td class="n">21.089</td></tr>
+<tr><td><span class="t3">T3</span></td><td class="n">37.449</td><td class="n">41.175</td></tr>
+</tbody></table></div>
+<p>Exemplos de OS que mudaram de classe:</p>
+<div class="tab"><table><thead><tr><th>OS</th><th>Categoria</th><th>Serviço</th><th>Alimentador</th><th>Antes</th><th>Depois</th><th>Método</th></tr></thead><tbody>
+<tr><td>ETO-INGU01 000324/2026</td><td>inspecao</td><td>INSP - VISUAL - MT</td><td>AL01003036</td><td><span class="t2">T2-F</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-GU 002513/2023</td><td>limpeza_faixa</td><td>MC - LIMPEZA DE FAIXA RD</td><td>AL01003036</td><td><span class="t2">T2-F</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-GU 004094/2026</td><td>manutencao</td><td>MC - ISOLADOR</td><td>AL01003036</td><td><span class="t2">T2-G</span></td><td><span class="t1">T1</span></td><td>poste_site</td></tr>
+<tr><td>ETO-INGU01 001202/2022</td><td>inspecao</td><td>INSP - INSPEÇÃO DETALHADA - RD</td><td>AL01031076</td><td><span class="t1">T1</span></td><td><span class="t2">T2-C</span></td><td>chave</td></tr>
+<tr><td>ETO-MLGU01 000053/2026</td><td>limpeza_faixa</td><td>MP - PENDENCIA DE FAIXA</td><td>AL01031076</td><td><span class="t2">T2-B</span></td><td><span class="t1">T1</span></td><td>poste</td></tr>
+<tr><td>ETO-RD-GU 003798/2023</td><td>manutencao</td><td>MC - ISOLADOR</td><td>AL01031076</td><td><span class="t2">T2-B</span></td><td><span class="t1">T1</span></td><td>poste</td></tr>
+<tr><td>ETO-PDGU02 001176/2025</td><td>inspecao</td><td>INSP - INSPEÇÃO PODA</td><td>AL01099059</td><td><span class="t1">T1</span></td><td><span class="t2">T2-D</span></td><td>chave</td></tr>
+<tr><td>ETO-RD-PA 004688/2023</td><td>limpeza_faixa</td><td>MC - PODA DE ÁRVORE</td><td>AL01099059</td><td><span class="t1">T1</span></td><td><span class="t2">T2-D</span></td><td>perto_longe</td></tr>
+<tr><td>ETO-LVPA01 000690/2025</td><td>manutencao</td><td>MC - CONEXÃO MT</td><td>AL01099059</td><td><span class="t1">T1</span></td><td><span class="t2">T2-D</span></td><td>poste</td></tr>
+<tr><td>ETO-INGR01 000126/2026</td><td>inspecao</td><td>INSP - VISUAL - MT</td><td>LD01065015</td><td><span class="t2">T2-E</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-GR 000082/2022</td><td>limpeza_faixa</td><td>MC - LIMPEZA DE FAIXA RD</td><td>LD01065015</td><td><span class="t2">T2-H</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-GR 001488/2026</td><td>manutencao</td><td>MC - CRUZETA</td><td>LD01065015</td><td><span class="t2">T2-L</span></td><td><span class="t1">T1</span></td><td>poste_site</td></tr>
+<tr><td>ETO-INPA01 001805/2025</td><td>inspecao</td><td>INSP - VISUAL - MT</td><td>LD02059122</td><td><span class="t2">T2-A</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-PA 003291/2022</td><td>limpeza_faixa</td><td>MC - LIMPEZA DE FAIXA LD</td><td>LD02059122</td><td><span class="t2">T2-P</span></td><td><span class="t1">T1</span></td><td>vaos_site</td></tr>
+<tr><td>ETO-RD-PA 001396/2026</td><td>manutencao</td><td>MC - CRUZETA</td><td>LD02059122</td><td><span class="t2">T2-A</span></td><td><span class="t1">T1</span></td><td>poste_site</td></tr>
+</tbody></table></div>
+<p>Tabela completa: <code>os_reclass.sqlite</code> → <code>os</code> (uma linha por OS: alimentador, vão, trecho e classe antes/depois, método) e <code>os_trecho</code> (OS lineares de limpeza/inspeção do site: todos os trechos cobertos, em metros).</p>
+<h2>8. Conferência visual (mapa_conferencia.html, prints/)</h2>
+<p>13 alimentadores conferidos no Edge headless, antes e depois, mais 2 vistas de perto:</p>
+<ul><li><b>LD01065015</b> (intermunicipal longo, 2.758 km): o <span class="t1">T1</span> segue a LD de Pedro Afonso até as entradas de Santa Maria, Centenário e Recursolândia e para no fusível antes de Itacajá; os ramais de religador que ficaram fora do caminho mantêm os nomes (<span class="t2">T2-A</span>…<span class="t2">T2-P</span>). De perto, o <span class="t1">T1</span> é contínuo: os tocos de 1–2 vãos até os fusíveis entram no <span class="t1">T1</span> (R1.6).</li><li><b>AL04060122 / AL01099059</b> (urbanos de Palmas): sem <span class="t1">T1</span>; o antigo <span class="t1">T1</span> vira <span class="t2">T2</span> aberto pelo DJ e pelos religadores do tronco. Atenção: no AL04060122 a faca 8806762122 abre o <span class="t3">T3-AC</span> (1,1 km) ao longo de uma avenida — é derivação pela regra, mas vale conferir em campo (Dúvida 2).</li><li><b>AL01031076</b> (religador no meio): o <span class="t1">T1</span> passa o religador e vai até as divisas com Aliança (2,8 e 6,1 km); o resto do tronco vira <span class="t2">T2-C</span>/<span class="t2">T2-D</span> novos.</li><li><b>AL01003036</b>: o <span class="t1">T1</span> vai do DJ (Alvorada) até a divisa de Figueirópolis passando por dois religadores; <span class="t2">T2-G</span> continua depois da divisa.</li><li><b>LD03010004</b>: o <span class="t1">T1</span> liga Araguaína a Carmolândia, Aragominas, Santa Fé do Araguaia, Araguanã e Muricilândia; divisas só cruzadas em <span class="t3">T3</span> ficam tracejadas (descartadas).</li></ul>
+<h2>9. Arquivos</h2>
+<div class="tab"><table><thead><tr><th>Arquivo</th><th>Conteúdo</th></tr></thead><tbody>
+<tr><td><code>REGRAS_RECLASSIFICACAO_ARGOS.md/.html</code></td><td>regras, algoritmo, ligação de OS, métricas e dúvidas</td></tr>
+<tr><td><code>gera_reclass_v2.py</code></td><td>gerador (só lê o site, o GIS e o índice)</td></tr>
+<tr><td><code>estado_reclass.txt</code></td><td>rede do estado no formato do <code>site/dados/vizinhos/estado.txt</code> + 4ª coluna <span class="t3">T3</span></td></tr>
+<tr><td><code>trechos_reclass.json</code></td><td>por alimentador: resumo, âncoras e trechos (classe, km, municípios, início, pai, de onde veio)</td></tr>
+<tr><td><code>os_reclass.sqlite</code></td><td>tabelas <code>vao</code>, <code>trecho</code>, <code>os</code>, <code>os_trecho</code></td></tr>
+<tr><td><code>mapa_conferencia.html</code></td><td>mapa autônomo (Leaflet + satélite Esri) com os alimentadores de conferência</td></tr>
+<tr><td><code>prints/</code></td><td>capturas do mapa conferidas no Edge</td></tr>
+</tbody></table></div></main></body></html>

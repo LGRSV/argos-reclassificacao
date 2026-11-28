@@ -1,0 +1,695 @@
+/* Casca das páginas geradas por scripts/gera_trechos.py: página inicial, município, polos (cabeçalho) e relatório. */
+/* ====== Sistema visual · tokens únicos (mesmos nomes e valores em site.css, mapa_trechos.html e nos CSS embutidos que os usam) ====== */
+:root{
+  color-scheme:light;
+  /* cor */
+  --bg:#f2f3f0; --paper:#fbfbf9; --fg:#1b2024; --muted:#5a636a;
+  --line:#d6dad6;            /* divisores e filetes */
+  --line-forte:#8c948f;      /* borda de campo/select (3:1) */
+  --accent:#b8431f; --on-accent:#ffffff;
+  --sel:#f4e6df;             /* fundo de item escolhido (accent ~11% sobre paper) */
+  --hover:rgb(27 32 36 / .05); --seg-on:var(--paper);
+  --alerta:#b91c1c;          /* texto/traço de alerta (NAE, vencida) — também usado pelos marcadores do mapa: não mudar */
+  --alerta-fundo:#b91c1c;    /* fundo de pílula com texto branco */
+  --aviso:#b45309;           /* dados a conferir */
+  --sem:#dfe3df;             /* trilho / 'sem registro' em barras fora do mapa */
+  --ink:#232a2f; --mapbg:#1a2126;
+  /* sobre o mapa/satélite (iguais nos dois temas) */
+  --vidro:rgba(15,20,23,.82); --vidro-borda:rgba(255,255,255,.12); --vidro-fg:#f3f4f4; --vidro-hover:rgba(255,255,255,.10); --foco-mapa:#fde047;
+  /* tipografia */
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --t-xs:12px; --t-sm:13px; --t-md:14px; --t-base:15px; --t-lg:17px; --t-xl:20px; --t-2xl:24px; --t-kpi:32px;
+  --t-h1:clamp(26px,3.4vw,32px);
+  /* espaço */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  /* raio */
+  --r1:6px;   /* chips, selos, botões pequenos */
+  --r2:10px;  /* campos, botões, linhas selecionadas, controles do mapa, cartões do celular */
+  --r3:14px;  /* moldura do mapa, listas suspensas, gaveta */
+  --rp:999px; /* pílulas */
+  /* sombra */
+  --sh1:0 1px 2px rgb(0 0 0 / .12);
+  --sh2:0 1px 2px rgb(0 0 0 / .06),0 12px 32px -12px rgb(0 0 0 / .28);
+  --sh-vidro:0 2px 8px rgb(0 0 0 / .35);
+  /* movimento */
+  --dur:160ms; --dur-l:220ms; --ease:cubic-bezier(.2,.7,.2,1);
+  /* layout */
+  --wrap:1360px; --alvo:40px;
+  /* só página inicial (mapa SVG do TO; regras na seção 'Página inicial') */
+  --mt-vazio:#e3e6e1; --mt-vazio-h:#d4d8d2; --mt-borda:#b4bab3; --mt-tem:#eeb99c;
+  /* NAE por município no mapa da página inicial (0, 1–10, 11–30, 31–100, 101–200, 201+) */
+  --nae0:#f4f1ec; --nae1:#fde3c8; --nae2:#fbbf8f; --nae3:#f28f55; --nae4:#d65a28; --nae5:#9e3510; --mt-lim:#b8431f; --polo-a:#0057a8; --polo-b:#f7941d; --polo-c:#29a3e0; --polo-d:#c25e00; --rede:#0057a8; --mun-aberto:#f8f3ec;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#000; --paper:#111314; --fg:#e7eaeb; --muted:#9aa4ab;
+  --line:#2a2f33; --line-forte:#5f6b73;
+  --accent:#f08a5d; --on-accent:#14181b;
+  --sel:#352b27; --hover:rgb(231 234 235 / .06); --seg-on:#323a41;
+  --alerta:#ef4444; --alerta-fundo:#c81e1e; --aviso:#f59e0b; --sem:#343c42;
+  --ink:#dfe4e6; --mapbg:#0f1417;
+  --sh1:0 1px 2px rgb(0 0 0 / .45);
+  --sh2:0 1px 2px rgb(0 0 0 / .3),0 12px 32px -12px rgb(0 0 0 / .7);
+  --mt-vazio:#252c31; --mt-vazio-h:#2f383e; --mt-borda:#46525a; --mt-tem:#6e3a24;
+  /* no escuro, o mapa fica igual ao do claro (o tom avermelhado sobre o fundo escuro) */
+  --nae0:#f4f1ec; --nae1:#fde3c8; --nae2:#fbbf8f; --nae3:#f28f55; --nae4:#d65a28; --nae5:#9e3510; --mt-lim:#b8431f; --polo-a:#3d8fe0; --polo-b:#ffa438; --polo-c:#6cc4f2; --polo-d:#e07a1f; --rede:#5aa6ec; --mun-aberto:#232b30;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#000; --paper:#111314; --fg:#e7eaeb; --muted:#9aa4ab;
+  --line:#2a2f33; --line-forte:#5f6b73;
+  --accent:#f08a5d; --on-accent:#14181b;
+  --sel:#352b27; --hover:rgb(231 234 235 / .06); --seg-on:#323a41;
+  --alerta:#ef4444; --alerta-fundo:#c81e1e; --aviso:#f59e0b; --sem:#343c42;
+  --ink:#dfe4e6; --mapbg:#0f1417;
+  --sh1:0 1px 2px rgb(0 0 0 / .45);
+  --sh2:0 1px 2px rgb(0 0 0 / .3),0 12px 32px -12px rgb(0 0 0 / .7);
+  --mt-vazio:#252c31; --mt-vazio-h:#2f383e; --mt-borda:#46525a; --mt-tem:#6e3a24;
+  /* no escuro, o mapa fica igual ao do claro (o tom avermelhado sobre o fundo escuro) */
+  --nae0:#f4f1ec; --nae1:#fde3c8; --nae2:#fbbf8f; --nae3:#f28f55; --nae4:#d65a28; --nae5:#9e3510; --mt-lim:#b8431f; --polo-a:#3d8fe0; --polo-b:#ffa438; --polo-c:#6cc4f2; --polo-d:#e07a1f; --rede:#5aa6ec; --mun-aberto:#232b30;
+}
+
+/* ====== Base ====== */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation:none!important;scroll-behavior:auto!important}}
+@keyframes entra{from{opacity:0;transform:translateY(4px)}}
+@keyframes esmaece{from{opacity:.35}}
+
+*{box-sizing:border-box}
+/* o display da classe vence o [hidden] do navegador: sem esta regra a busca marcava hidden e nada desaparecia */
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-base)/1.5 var(--f-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:var(--s5) var(--s4) 0;display:grid;gap:var(--s5)}
+@media (min-width:861px){.wrap{gap:var(--s6);padding-top:var(--s6)}}
+.wrap>*{min-width:0}
+
+/* ====== Cabeçalho ====== */
+header{display:grid;gap:var(--s2);max-width:72ch}
+/* página inicial: título no centro e o link do Ranking embaixo dele, também no centro */
+header.cab{max-width:none;justify-items:center;text-align:center;gap:0}
+.eyebrow{font:600 var(--t-xs)/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:700 var(--t-h1)/1.1 var(--f-display);letter-spacing:-.01em;margin:0}
+h2.sec{font:700 var(--t-xl)/1.2 var(--f-display);margin:0}
+p{margin:0;color:var(--muted);max-width:70ch}
+header p{font-size:var(--t-md)}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+.cab-link{font:600 var(--t-md) var(--f-body);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--alvo);justify-self:start}
+.cab-link:hover{text-decoration:underline}
+header.cab>.cab-link{justify-self:center}
+.rot{font:600 var(--t-xs)/1.4 var(--f-body);color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ====== Migalhas ====== */
+.migalhas{font-size:var(--t-sm);color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2)}
+.migalhas a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--alvo)}
+.migalhas a:hover{color:var(--fg);text-decoration:underline}
+.migalhas [aria-current]{color:var(--fg);font-weight:600}
+@media (pointer:fine) and (min-width:861px){.migalhas a{min-height:28px}}
+/* migalhas coladas no título: a página não abre com um degrau de 24–32 px entre elas */
+.migalhas+header{margin-top:calc(-1 * var(--s3))}
+
+/* ====== Campo de busca ====== */
+.busca{width:100%;max-width:420px;min-height:44px;padding:0 var(--s3);border:1px solid var(--line-forte);border-radius:var(--r2);
+  background:var(--paper);color:var(--fg);font:16px var(--f-body)}
+@media (min-width:861px){.busca{min-height:40px;font-size:var(--t-base)}}
+.busca::placeholder{color:var(--muted);opacity:1}
+.busca:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+/* botão de limpar do campo de busca no tom da página (o do Chrome é azul) */
+.busca::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-left:var(--s2);cursor:pointer;
+  background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.busca::-webkit-search-cancel-button:hover{background:var(--fg)}
+
+/* ====== Lista (municípios e alimentadores): linhas com filete, sem caixa ====== */
+.bloco{display:grid;gap:var(--s3)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 var(--s5)}
+.grade.als{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.sem-res{color:var(--muted);margin:var(--s3) 0}.sem-res:empty{display:none}
+.card{display:grid;gap:2px;align-content:start;padding:var(--s3) var(--s1);border:0;border-bottom:1px solid var(--line);border-radius:0;
+  background:none;color:var(--fg);text-decoration:none}
+.card:hover{background:var(--hover)}
+.card:hover b{color:var(--accent)}
+.card:focus-visible{outline-offset:-2px}
+.card b{font:600 var(--t-base)/1.3 var(--f-body)}
+.card b.cod{font:600 var(--t-lg)/1.2 var(--f-mono);font-variant-numeric:tabular-nums}
+.card span{font-size:var(--t-sm);color:var(--muted)}
+@media (max-width:640px){
+  .grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s3)}
+  .grade.als{grid-template-columns:minmax(0,1fr)}   /* alimentador: código + duas linhas de texto pedem a largura toda */
+  .card{padding:var(--s2) 2px}
+  .card b{font-size:var(--t-md)}
+  .card span{font-size:var(--t-xs)}
+}
+
+/* ====== Página inicial ======
+   A casca (barra e mapa) já vem no HTML, com estas regras e a altura do mapa reservada:
+   a página não pula quando assets/mapa-municipios.js e assets/busca-ativo.js terminam de montar. */
+.mapa-to{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'barra' 'mapa';
+  gap:var(--s5) var(--s6);align-items:start}
+.mt-barra{grid-area:barra}.mt-mapa{grid-area:mapa}
+
+/* barra: só a lupa (busca-ativo.js); tocar nela abre o campo da busca única (ativo, município ou alimentador) */
+.mt-barra{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:var(--s2) var(--s3);position:sticky;top:var(--s2);z-index:30}   /* a lupa fica sempre à mão, em qualquer nível do mapa */
+.mt-barra .ativo{width:auto;max-width:100%}
+.mt-barra .ativo:has(.busca:not([hidden])){width:min(100%,460px)}
+/* polos da regional aberta na barra da lupa: o nome da regional e um botão por polo */
+.mt-barra .mt-polos{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:var(--s1);padding:4px;border-radius:var(--r2);
+  background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.mt-barra .mt-polos[hidden]{display:none}
+.mt-barra .mt-pchip{min-height:36px;padding:4px 10px 6px;display:inline-flex;align-items:center;gap:var(--s2)}
+/* trilha: Tocantins › Norte › Araguaína…; os passos voltam até ele, o nível atual em negrito */
+.mt-passo{min-height:36px;padding:0 4px;border:0;background:none;color:var(--muted);font:500 var(--t-sm) var(--f-body);cursor:pointer;
+  text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.mt-passo:hover{color:var(--accent);text-decoration-color:currentColor}
+.mt-sep{color:var(--muted);font-size:var(--t-sm)}
+b.mt-atual{font:700 var(--t-sm) var(--f-body);color:var(--fg);padding:0 2px}
+.mt-pchip i{font:700 var(--t-xs)/1.2 var(--f-mono);font-style:normal;padding:2px 6px;border-radius:5px;background:#b8431f;color:#fff;font-variant-numeric:tabular-nums}
+.mt-rchip b{letter-spacing:.06em;text-transform:uppercase}
+.mt-rchip{box-shadow:inset 0 -4px 0 var(--mt-lim)}
+.mt-barra .ativo .campo{justify-content:flex-start}
+.mt-barra .busca{max-width:none}
+.ativo .lupa{flex:none;display:grid;place-items:center;width:var(--alvo);min-height:var(--alvo);padding:0;border:1px solid var(--line);border-radius:999px;
+  background:var(--paper);color:var(--fg);box-shadow:var(--sh1)}
+.ativo .lupa{width:48px}
+.ativo .lupa img{display:block;width:34px;height:auto}
+/* logo do ARGOS: traço branco sobre transparente (assets/argos.png); no tema claro vira preto */
+.argos-img{pointer-events:none}
+:root[data-theme="light"] .argos-img{filter:invert(1)}
+/* título da página inicial: ARGOS em negrito em cima, MANUTENÇÃO menor e normal embaixo, centralizados */
+header.cab h1{display:flex;flex-direction:column;align-items:center;line-height:1;letter-spacing:.04em}
+header.cab h1 b{font-weight:700}
+header.cab h1 span{font-weight:400;font-size:.55em;letter-spacing:.14em;margin-top:.2em}
+.ativo .lupa:hover{filter:none;background:var(--hover);color:var(--accent)}
+.ativo .lupa[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+.ativo .busca[hidden]{display:none}
+#ativo-res .sug-t{padding:var(--s2) var(--s3) 2px;font:700 var(--t-xs)/1.4 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sug-op b.nome{font-family:var(--f-body)}
+
+/* busca de ativo: o resultado abre numa lista suspensa presa ao campo (não empurra o mapa) */
+.ativo{display:grid;gap:var(--s1);min-width:0;margin:0;padding:0;border:0;background:none}
+.ativo .campo{position:relative;display:flex;gap:var(--s2)}
+.ativo .busca{flex:1;min-width:0;max-width:none}
+.ativo button{flex:none;min-height:44px;padding:0 var(--s5);border:0;border-radius:var(--r2);background:var(--accent);color:var(--on-accent);
+  font:600 var(--t-base) var(--f-body);cursor:pointer}
+@media (min-width:861px){.ativo button{min-height:40px}}
+.ativo button:hover{filter:brightness(1.08)}
+.ativo .dica{font-size:var(--t-xs);line-height:1.4;color:var(--muted)}
+#ativo-res{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;max-height:60vh;overflow:auto;overscroll-behavior:contain;
+  padding:var(--s1);border-radius:var(--r3);background:var(--paper);box-shadow:var(--sh2)}
+#ativo-res:empty{display:none}
+#ativo-res>p{max-width:none;padding:var(--s3);font-size:var(--t-md);color:var(--muted)}
+#ativo-res>p b{color:var(--fg);font-family:var(--f-mono);font-weight:600}
+#ativo-res ul{list-style:none;margin:0;padding:0;display:grid}
+#ativo-res li+li{border-top:1px solid var(--line)}
+#ativo-res a{display:grid;gap:2px;align-content:center;min-height:56px;padding:var(--s3);border-radius:var(--r1);color:var(--fg);text-decoration:none}
+#ativo-res a:hover{background:var(--hover)}
+#ativo-res a:focus-visible{outline-offset:-2px}
+#ativo-res a b{font:600 var(--t-base)/1.3 var(--f-mono);font-variant-numeric:tabular-nums}
+#ativo-res a span{font-size:var(--t-sm);color:var(--muted)}
+#ativo-res a .ir{color:var(--accent);font-weight:600}
+/* lista suspensa enquanto se digita (busca-ativo.js): código e tipo; setas, Enter ou clique escolhem */
+#ativo-res .sug{padding:var(--s1)}
+.sug-op{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);min-height:var(--alvo);padding:var(--s2) var(--s3);border-radius:var(--r1);cursor:pointer}
+.sug-op b{font:600 var(--t-base) var(--f-mono);font-variant-numeric:tabular-nums}
+.sug-op span{font-size:var(--t-sm);color:var(--muted);text-align:right}
+.sug-op:hover,.sug-op.marcado{background:var(--hover)}.sug-op:hover b,.sug-op.marcado b{color:var(--accent)}
+#ativo-res>p.sug-mais{padding:var(--s1) var(--s3) var(--s3);font-size:var(--t-xs)}
+
+/* mapa do TO: o viewBox vem no HTML, então o svg já tem a altura certa antes de receber os contornos */
+.mt-mapa{position:relative;border:0;background:transparent;padding:0}
+.mt-mapa svg{display:block;height:min(calc(100svh - 170px),1100px);min-height:560px;width:auto;max-width:100%;margin:0 auto;overflow:visible}
+/* celular: o mapa inteiro cabe abaixo da barra (no iframe da central, sem rolar a página e sem cortar a legenda do satélite) */
+@media (max-width:860px){.mt-mapa svg{width:100%;height:auto;max-height:min(78svh,calc(100svh - 176px));min-height:0}}
+/* cartão do ativo escolhido na busca (mapa-municipios.js, ponto()): em cima, no meio; no celular abaixo da seta de voltar (58 px,
+   o TOPO_CART_CEL do script) e, com o celular deitado (classe lado), à esquerda, com o ativo à direita */
+.mt-ponto-c{left:50%;top:12px;transform:translateX(-50%);min-width:min(260px,calc(100% - 16px));max-width:calc(100% - 16px)}
+@media (max-width:860px){.mt-ponto-c{top:58px}.mt-ponto-c.lado{left:12px;transform:none;min-width:0;max-width:min(340px,calc(50% - 20px))}}
+.mun{fill:var(--mt-vazio);stroke:var(--mt-borda);stroke-opacity:1;stroke-width:.6;vector-effect:non-scaling-stroke}
+.mun.tem{fill:var(--mt-tem);cursor:pointer}
+/* cor pela NAE do município (classe nae-<faixa> do mapa-municipios.js); passar o mouse e o escolhido ganham contorno */
+.mun.nae-0{fill:var(--nae0)}.mun.nae-1{fill:var(--nae1)}.mun.nae-2{fill:var(--nae2)}.mun.nae-3{fill:var(--nae3)}.mun.nae-4{fill:var(--nae4)}.mun.nae-5{fill:var(--nae5)}
+/* limite das regionais (Norte, Centro, Sul) por cima dos municípios, no vermelho do site (o mesmo nos dois temas) */
+.mt-regc path{fill:none;stroke:var(--mt-lim);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+/* cores dos polos (--polo-a…d): azul e laranja no estilo Energisa */
+/* regional aberta (mapa-municipios.js): os polos se afastam (transform no grupo), as outras regionais somem e o contorno
+   passa a ser o dos polos; no estado inteiro, passar o mouse numa regional apaga as outras */
+.mt-polo{transition:transform .65s cubic-bezier(.45,0,.55,1),opacity .4s,visibility 0s}
+.mt-polo.apaga{opacity:.45}
+/* a curva cubic-bezier(.45,0,.55,1) é a mesma do voo da câmera (mapa-municipios.js: curva). O que esmaece até 0 fica
+   visibility:hidden no fim do esmaecer: deixa de ser pintado (antes era redesenhado transparente em todo quadro) */
+.mt-polo.fora{opacity:0;pointer-events:none;visibility:hidden;transition:transform .65s cubic-bezier(.45,0,.55,1),opacity .4s,visibility 0s .4s}
+.mt-poloc{fill:none;stroke:var(--pc,var(--mt-lim));stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none;opacity:0;
+  visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.aberta.pronta .mt-poloc{opacity:1;visibility:visible;transition:opacity .4s,visibility 0s}
+/* o polo que saiu (.fora) leva o contorno junto: sem isto o visible acima furaria o hidden do grupo */
+.mt-polo.fora .mt-poloc{visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+/* o contorno do polo e o das regionais são grupos de pedaços (mapa-municipios.js: emPedacos); vector-effect não é herdado */
+.mt-poloc path{vector-effect:non-scaling-stroke}
+.mt-poloc.fundo{stroke:var(--paper);stroke-width:7}
+.mt-regc{transition:opacity .3s,visibility 0s}.aberta .mt-regc{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.aberta .mt-nomes{display:none}
+/* regionais no estado inteiro: cartãozinho com o nome e a NAE, todos no mesmo eixo (meio do mapa); clicar abre a regional */
+.mt-regcards button{position:absolute;z-index:2;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;padding:5px 12px 6px;
+  border:1px solid var(--line);border-radius:var(--r2);background:color-mix(in srgb,var(--paper) 92%,transparent);box-shadow:var(--sh1);cursor:pointer;
+  font:inherit;color:var(--fg);transition:opacity .3s,border-color .15s}
+.mt-regcards button:hover{border-color:var(--accent)}
+.mt-regcards b{font:700 var(--t-sm)/1.1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--fg)}
+.mt-regcards i{font:700 var(--t-xs)/1.2 var(--f-mono);font-style:normal;padding:2px 7px;border-radius:5px;background:#b8431f;color:#fff}
+.aberta .mt-regcards button,.voando .mt-regcards button{opacity:0;pointer-events:none}
+.mt-dica .mt-dica-c{display:block;margin-top:2px;font-size:var(--t-xs)}
+.mt-volta{position:static;justify-self:start;min-height:var(--alvo);padding:0 var(--s4);border:1px solid var(--line);border-radius:var(--r2);
+  background:var(--paper);color:var(--accent);font:600 var(--t-sm) var(--f-body);cursor:pointer}
+.mt-volta:hover{background:var(--hover)}.mt-volta[hidden]{display:none}
+@media (max-width:860px){.mt-volta{position:absolute;z-index:2;top:0;left:0;margin:0;box-shadow:var(--sh1,0 1px 3px rgba(0,0,0,.15))}}
+.mt-lado{position:absolute;left:0;top:0;z-index:3;display:grid;gap:var(--s3);justify-items:start;max-width:240px}
+.mt-als{display:grid;gap:var(--s1)}.mt-als[hidden]{display:none}
+.mt-polos-c{display:grid;gap:var(--s1)}
+.mt-puxa{display:none}
+.mt-volta{min-width:var(--alvo);font-size:var(--t-lg)!important;padding:0 var(--s3)!important}
+.mt-polos-t{font:700 var(--t-sm) var(--f-body)}.mt-barra .mt-polos-t{padding:0 2px}
+/* polos da regional aberta: como os botões T1/T2/T3 do painel (barra na cor do polo; desligado fica riscado) */
+.mt-pchip{display:grid;gap:2px;justify-items:start;min-height:var(--alvo);padding:6px 10px 8px;border:1px solid var(--line);border-radius:var(--r1);
+  background:var(--paper);color:var(--fg);text-align:left;cursor:pointer;box-shadow:inset 0 -4px 0 var(--c);animation:mt-surge .3s ease-out}
+.mt-pchip b{font:600 var(--t-sm) var(--f-body)}.mt-pchip span{display:block;font-size:var(--t-xs);color:var(--muted)}
+.mt-pchip:hover{background:var(--hover)}
+.mt-pchip[aria-pressed=false]{opacity:.6;text-decoration:line-through;box-shadow:inset 0 -4px 0 var(--muted)}
+.mt-pchip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mt-polo.desliga{opacity:.15}
+/* município aberto: só ele no mapa, claro, com a rede dos alimentadores numa cor só (--rede); fora dele a rede fica apagada */
+.mun.fora-m{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s}
+.mun.aberto-m{fill:var(--mun-aberto)!important;stroke:var(--mt-lim)!important;stroke-width:3!important;transition:fill .4s}
+/* transparência da rede com stroke-opacity, não opacity: num path só com traço o desenho é o mesmo, mas opacity
+   abre uma camada à parte para cada path (e são centenas de pedaços) a cada quadro */
+.mt-redes path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mt-redes-f path{stroke:var(--muted);stroke-width:1;stroke-opacity:.28;pointer-events:none}
+.mt-redes-d path{stroke:var(--rede);stroke-width:1.7;pointer-events:stroke;cursor:pointer;transition:stroke-opacity .15s}
+.mt-redes.realce .mt-redes-d path{stroke-opacity:.15}
+.mt-redes.realce .mt-redes-d path.on{stroke-opacity:1;stroke-width:2.8}
+/* alimentador em foco: a rede inteira dele forte e sem corte; as outras quase somem */
+.mt-redes.foco .mt-redes-d path{stroke-opacity:.12}.mt-redes.foco .mt-redes-f path{stroke-opacity:.12}
+.mt-redes-a path{stroke:var(--rede);stroke-width:2.6;pointer-events:stroke;cursor:pointer}
+/* a rede entra em lotes (mapa-municipios.js: despeja) e cada lote esmaece inteiro, não path por path */
+.mt-redes .lote{animation:mt-surge .35s ease-out}
+/* em voo a ponta do traço fica reta (butt): a redonda custa o dobro para desenhar e a diferença (menos de 1 px na
+   ponta de cada trecho) não se vê com o mapa andando; no pouso volta a redonda. Em voo a rede também não responde
+   ao mouse: o navegador testava o traço de cada pedaço sob o cursor parado a cada quadro (alvo andando, sem uso) */
+.voando .mt-redes path{stroke-linecap:butt;pointer-events:none}
+/* lista dos alimentadores do município aberto (na caixinha dos polos): miniatura da rede, código, NAE e km no município */
+.nivel-mun .mt-lado{max-width:290px}
+.nivel-mun .mt-polos-c{max-height:min(calc(100svh - 340px),620px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+.mt-amun{font:600 var(--t-sm) var(--f-body);text-decoration:none;padding:2px 0 var(--s1)}
+.mt-amun:hover{text-decoration:underline}
+.mt-al{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:var(--s2);align-items:center;width:100%;padding:6px;
+  border:1px solid var(--line);border-radius:var(--r1);background:var(--paper);color:var(--fg);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.mt-al.foco{border-color:var(--rede);box-shadow:inset 0 0 0 1px var(--rede)}
+.mt-al:hover,.mt-al.on{border-color:var(--rede);background:var(--hover)}
+.mt-al:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mt-al-m{grid-row:1/3;width:64px;height:46px;border-radius:6px;background:var(--bg)}
+.mt-mapa .mt-al-m svg{display:block;width:64px;height:46px;min-height:0;max-height:none;margin:0}
+.mt-al-m path{fill:none;stroke:var(--rede);stroke-width:1.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mt-al b{font:600 var(--t-sm) var(--f-mono)}
+.mt-al>span:last-child{font-size:var(--t-xs);color:var(--muted)}
+/* polo aberto: os municípios se afastam (transform no path), o contorno do polo some e entram os nomes dos municípios */
+.mt-polo .mun{transition:transform .65s cubic-bezier(.45,0,.55,1)}
+.aberta.polo .mt-poloc{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.mt-nomes2 .mt-rot{animation:mt-surge .3s ease-out}
+span.mt-pchip{cursor:default}
+.aberta .lim-s{display:none}
+@keyframes mt-surge{from{opacity:0}to{opacity:1}}
+@media (max-width:860px){
+  .mt-lado{display:contents}
+  /* celular: a caixinha dos polos fica presa embaixo do mapa; a seta puxa ela para cima */
+  .mt-lado .mt-als{position:absolute;left:50%;bottom:0;z-index:5;transform:translateX(-50%);display:grid;justify-items:center;gap:0;width:max-content;max-width:calc(100% - 16px)}
+  .mt-puxa{display:grid;place-items:center;width:48px;height:24px;padding:0;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;
+    background:var(--paper);color:var(--muted);cursor:pointer}
+  .mt-puxa svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .mt-als.aberta .mt-puxa svg{transform:rotate(180deg)}
+  .mt-als:not(.aberta) .mt-polos-c{display:none}
+  .mt-polos-c{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s1);padding:var(--s2);background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--r2);box-shadow:var(--sh2)}
+  .mt-als .mt-polos-t{flex:1 1 100%;text-align:center}
+  /* município aberto: a lista ocupa a largura e rola por dentro, sem cobrir o mapa inteiro */
+  .nivel-mun .mt-lado .mt-als{display:flex;flex-direction:column;align-items:center;width:calc(100% - 16px);max-height:62%}
+  .nivel-mun .mt-polos-c{display:grid;justify-items:stretch;align-content:start;width:100%;min-height:0;max-height:none;overflow:auto}
+  .nivel-mun .mt-polos-c .mt-amun{text-align:center}
+  .nivel-mun .mt-al{grid-template-columns:48px minmax(0,1fr);padding:4px 6px}
+  .nivel-mun .mt-al-m,.mt-mapa.nivel-mun .mt-al-m svg{width:48px;height:34px}
+}
+/* selo vermelho com a NAE de cada polo, no meio dele */
+.mt-selos span{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:3px 8px;border-radius:6px;background:#b8431f;color:#fff;
+  font:700 var(--t-sm)/1.2 var(--f-mono);font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgb(0 0 0 / .35);pointer-events:none;animation:mt-surge .3s ease-out}
+.mt-selos span.off{opacity:.35}
+/* com a regional aberta (e enquanto anima) o que está fora do recorte não cria rolagem lateral */
+.aberta svg,.voando svg{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.mt-polo,.mt-polo.fora,.mt-polo .mun,.mt-poloc,.aberta.pronta .mt-poloc,.mt-polo.fora .mt-poloc,.aberta.polo .mt-poloc,.mt-regc,.aberta .mt-regc,
+  .mun.fora-m,.mun.aberto-m{transition:none}.mt-pchip,.mt-nomes2 .mt-rot,.mt-selos span,.mt-redes .lote{animation:none}}
+.mun.tem:hover,.mun.acende{stroke:var(--fg);stroke-opacity:1;stroke-width:2.5}
+.mun.sem:hover{fill:var(--mt-vazio-h)}
+.mun.achou{stroke:var(--fg);stroke-opacity:1;stroke-width:2}
+.mun.foco{stroke:var(--fg);stroke-opacity:1;stroke-width:2.5}
+.mun:focus{outline:none}
+.mun:focus-visible{outline:none;stroke:var(--accent);stroke-opacity:1;stroke-width:3}
+.mt-rot{font-family:var(--f-body);font-weight:500;font-size:calc(11.5px * var(--k,1));fill:var(--muted);paint-order:stroke;stroke:var(--bg);
+  stroke-width:calc(3px * var(--k,1));stroke-linejoin:round;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.mt-rot.foco,.mt-rot.achou{font-weight:600;fill:var(--fg)}
+.mt-rot.oculto{display:none}
+.mt-dica{position:absolute;z-index:2;display:none;pointer-events:none;transform:translate(-50%,calc(-100% - 12px));padding:6px 10px;
+  border-radius:var(--r1);background:var(--fg);color:var(--paper);box-shadow:var(--sh2);font:600 var(--t-sm)/1.3 var(--f-body);white-space:nowrap}
+.mt-dica small{font-size:var(--t-sm);font-weight:400;opacity:.8}
+
+/* município: busca com a lista suspensa de todos os municípios (mapa-municipios.js) */
+/* legenda (faixas de NAE e o limite das regionais): no canto do mapa (computador) ou embaixo dele (celular) */
+.mt-regs{position:absolute;left:0;bottom:0;z-index:4;margin:0;font-size:var(--t-sm);color:var(--fg);background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh1)}
+.mt-regs>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:var(--alvo);padding:0 var(--s3);
+  font:700 var(--t-sm) var(--f-body);cursor:pointer;list-style:none;user-select:none}
+.mt-regs>summary::-webkit-details-marker{display:none}
+.mt-regs>summary::after{content:'';width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transition:transform .2s}
+.mt-regs>summary::after{transform:rotate(-135deg);margin-top:3px}
+.mt-regs[open]>summary::after{transform:rotate(45deg);margin-top:-3px}
+/* abre para cima: o conteúdo fica em cima do quadrado */
+.mt-regs-c{position:absolute;left:-1px;bottom:calc(100% + 4px);display:grid;gap:var(--s1);min-width:calc(100% + 2px);padding:var(--s3);white-space:nowrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh2)}
+.mt-regs-c>span{display:inline-flex;align-items:center;gap:var(--s2)}
+.mt-regs i{flex:none;width:18px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mt-borda)}
+.mt-regs b{font:700 var(--t-sm) var(--f-body)}.mt-regs small{display:block;margin:-2px 0 var(--s1);font-size:var(--t-xs);color:var(--muted)}
+.mt-regs .nae-0{background:var(--nae0)}.mt-regs .nae-1{background:var(--nae1)}.mt-regs .nae-2{background:var(--nae2)}.mt-regs .nae-3{background:var(--nae3)}.mt-regs .nae-4{background:var(--nae4)}.mt-regs .nae-5{background:var(--nae5)}
+.mt-regs i.lim{height:0;border-top:3px solid var(--mt-lim);border-radius:0;box-shadow:none}
+.mun-cx{position:relative}
+.mun-lista{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;display:grid;gap:0;max-height:min(60vh,420px);overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;padding:var(--s1);background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh2)}
+.mun-lista[hidden]{display:none}
+.mun-op{display:grid;gap:2px;min-height:var(--alvo);align-content:center;padding:var(--s2) var(--s3);border-radius:var(--r1);color:var(--fg);text-decoration:none}
+.mun-op b{font-weight:600}
+.mun-op span{font-size:var(--t-xs);color:var(--muted)}
+.mun-op:hover,.mun-op.marcado{background:var(--hover)}
+.mun-op:hover b,.mun-op.marcado b{color:var(--accent)}
+.mun-op.sem{color:var(--muted);cursor:default}
+.mun-op.sem b{font-weight:500}
+.mun-lista .vazio{padding:var(--s2) var(--s3);font-size:var(--t-sm);color:var(--muted)}
+.card.acende{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent)}
+
+/* ====== Rodapé ====== */
+.rodape{border-top:1px solid var(--line);padding:var(--s5) 0 var(--s6);margin-top:var(--s2);display:grid;gap:var(--s2);font-size:var(--t-sm);color:var(--muted)}
+.rodape p{font-size:var(--t-sm)}
+.rodape a{color:var(--muted);display:inline-flex;align-items:center;min-height:var(--alvo)}
+.rodape a:hover{color:var(--accent)}
+
+.relatorio{white-space:pre-wrap;font:var(--t-xs)/1.45 var(--f-mono);overflow-x:auto;margin:0}
+
+@media (prefers-reduced-motion:no-preference){
+  .card,.mun-op,.ativo button,#ativo-res a,.cab-link,.rodape a,.migalhas a{
+    transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),
+      box-shadow var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+  .mun{transition:fill var(--dur) var(--ease)}
+  #ativo-res:not(:empty){animation:entra var(--dur) var(--ease)}
+}
+
+/* ====== Tipografia e design do mapa: cartão preto em regionais, polos, municípios e balão; título em wordmark ====== */
+:root{
+  /* linguagem do "cartão preto" (o das regionais), agora um token usado nos dois temas */
+  --cartao:#111314; --cartao-2:#1c2124; --cartao-fg:#f2f3f2; --cartao-mute:#a9b2b8; --cartao-borda:rgba(255,255,255,.16); --selo:#b8431f;
+}
+/* 1) título: ARGOS em cima (wordmark espaçado), MANUTENÇÃO embaixo (pequeno, entre dois filetes); fica na MESMA linha do menu */
+.mnu{position:relative;z-index:40}   /* acima da barra fixa da busca (30), para a lista do menu abrir por cima dela */
+.mnu{pointer-events:none}.mnu>*{pointer-events:auto}   /* a faixa do menu ocupa a largura toda: só o botão e a lista recebem clique (o Ranking/Mapa do cabeçalho fica clicável) */
+header.cab{position:relative;margin-top:calc(-1 * (var(--alvo) + var(--s5)))}
+@media (min-width:861px){header.cab{margin-top:calc(-1 * (var(--alvo) + var(--s6)))}}
+header.cab h1{display:flex;flex-direction:column;align-items:center;line-height:1;letter-spacing:0}
+header.cab h1 b{font:700 clamp(28px,3.4vw,36px)/1 var(--f-display);letter-spacing:.22em;margin-right:-.22em}
+header.cab h1 span{display:flex;align-items:center;gap:10px;margin:9px 0 0;font:600 10.5px/1 var(--f-body);letter-spacing:.46em;color:var(--muted)}
+header.cab h1 span::before,header.cab h1 span::after{content:"";width:22px;height:1px;background:var(--mt-lim)}
+header.cab h1 span::after{margin-left:-.46em}
+/* "Ranking" vira um botão irmão do menu, no canto oposto */
+header.cab>.cab-link{position:absolute;top:0;right:0;gap:6px;min-height:var(--alvo);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r2);
+  background:var(--paper);color:var(--fg);font:600 var(--t-xs)/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;box-shadow:var(--sh1)}
+header.cab>.cab-link::after{content:"→";color:var(--accent);font-size:14px;letter-spacing:0}
+header.cab>.cab-link:hover{background:var(--hover);text-decoration:none}
+
+/* 2) cartão preto nos dois temas: regionais, polos da barra, rótulos de município e balão do mouse */
+.mt-regcards button{background:var(--cartao);border-color:var(--cartao-borda);color:var(--cartao-fg);box-shadow:0 8px 20px -8px rgb(0 0 0 / .55)}
+.mt-regcards b{color:var(--cartao-fg)}
+.mt-regcards button:hover{border-color:var(--selo);background:var(--cartao-2)}
+.mt-regcards i,.mt-pchip i,.mt-selos span{font-variant-numeric:tabular-nums}
+.mt-barra .mt-pchip{background:var(--cartao);color:var(--cartao-fg);border-color:var(--cartao-borda)}
+.mt-barra .mt-pchip:hover{background:var(--cartao-2)}
+.mt-barra .mt-pchip span{color:var(--cartao-mute)}
+.mt-barra .mt-pchip b{font-weight:600}
+.mt-rchip,.mt-barra .mt-pchip.mt-atual{background:var(--cartao)}
+.mt-dica{padding:8px 11px 9px;background:var(--cartao);color:var(--cartao-fg);border:1px solid var(--cartao-borda);box-shadow:0 10px 24px -8px rgb(0 0 0 / .6);font:inherit}
+.mt-dica .mt-dica-h{display:flex;align-items:center;gap:12px}
+.mt-dica b{font:600 var(--t-md)/1.2 var(--f-body)}
+.mt-dica b.cod{font:600 var(--t-sm)/1.2 var(--f-mono)}
+.mt-dica i{margin-left:auto;padding:2px 6px;border-radius:5px;background:var(--selo);color:#fff;font:700 var(--t-xs)/1.2 var(--f-mono);font-style:normal;font-variant-numeric:tabular-nums}
+.mt-dica small{display:block;margin-top:4px;font:400 var(--t-xs)/1.35 var(--f-body);color:var(--cartao-mute);opacity:1}
+.mt-dica .mt-dica-c{margin-top:6px;padding-top:6px;border-top:1px solid var(--cartao-borda);color:var(--cartao-fg);opacity:.75}
+
+/* 3) municípios do polo aberto: mini cartão com o nome e, EMBAIXO, a NAE em selo vermelho (substitui .mt-nomes2 .mt-rot) */
+.mt-nomes2{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+/* em voo os nomes (presos na tela) somem rápido; no pouso voltam já no lugar novo (antes, voltando do polo para a
+   regional, ficavam parados na tela com o mapa andando por baixo) */
+.mt-nomes2,.mt-selos{transition:opacity .2s ease-out}
+.voando .mt-nomes2,.voando .mt-selos{opacity:0;transition-duration:.12s}
+@media (prefers-reduced-motion:reduce){.mt-nomes2,.mt-selos,.voando .mt-nomes2,.voando .mt-selos{transition:none}}
+.mt-mn{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;padding:4px 8px 5px;border-radius:8px;white-space:nowrap;
+  background:color-mix(in srgb,var(--cartao) 94%,transparent);border:1px solid var(--cartao-borda);box-shadow:0 4px 12px -4px rgb(0 0 0 / .6);animation:mt-surge .3s ease-out}
+.mt-mn b{font:600 12.5px/1.1 var(--f-body);color:var(--cartao-fg);letter-spacing:.005em}
+.mt-mn i{padding:1px 6px;border-radius:4px;background:var(--selo);color:#fff;font:700 10.5px/1.25 var(--f-mono);font-style:normal;font-variant-numeric:tabular-nums}
+.mt-mn i.zero{background:#4a5359;color:#dfe4e6}
+.mt-mn[data-nv="2"]{padding:0;border:0;background:none;box-shadow:none}
+.mt-mn[data-nv="2"] i{box-shadow:0 0 0 1.5px var(--cartao),0 2px 6px rgb(0 0 0 / .5)}
+@media (max-width:860px){
+  .mt-mn{padding:3px 6px 4px;gap:2px;border-radius:7px}
+  .mt-mn b{font-size:10.5px}.mt-mn i{font-size:9.5px;padding:1px 4px}
+}
+
+/* 4) legenda: rampa horizontal com as faixas (substitui a lista vertical) */
+.mt-regs-c{gap:var(--s2);padding:var(--s3)}
+.mt-regs-t{font:700 var(--t-xs)/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mt-rampa{display:flex}
+.mt-rampa>span{display:grid;gap:5px;width:44px}
+.mt-rampa i{display:block;width:100%;height:10px;border-radius:0;box-shadow:inset 0 0 0 1px var(--mt-borda)}
+.mt-rampa>span:first-child i{border-radius:5px 0 0 5px}.mt-rampa>span:last-child i{border-radius:0 5px 5px 0}
+.mt-rampa em{font:600 var(--t-xs)/1 var(--f-display);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
+.mt-regs{border-radius:var(--r2)}
+.mt-regs>summary{letter-spacing:.01em}
+.mt-regs .lim-s{font:500 var(--t-xs)/1 var(--f-body);color:var(--muted)}
+
+/* 5) lista de alimentadores do município: nome em destaque, NAE em selo, km em cinza (mesma linguagem do cartão) */
+.mt-lh{display:grid;gap:3px}
+.mt-lh b{font:700 var(--t-xl)/1.1 var(--f-display);letter-spacing:.01em}
+.mt-lh small{font:600 var(--t-xs)/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mt-amun{display:inline-flex;align-items:center;font:600 var(--t-sm)/1.2 var(--f-body);padding:0 0 var(--s2)}
+.mt-al{row-gap:4px}
+.mt-al b{font:600 var(--t-md)/1.2 var(--f-mono);letter-spacing:.01em}
+.mt-al>span:last-child{display:flex;align-items:center;gap:8px;font-size:var(--t-xs)}
+.mt-al i{padding:1px 6px;border-radius:4px;background:var(--selo);color:#fff;font:700 var(--t-xs)/1.25 var(--f-mono);font-style:normal;font-variant-numeric:tabular-nums}
+.mt-al em{font:400 var(--t-xs)/1.2 var(--f-body);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+/* cartão compacto (nível 2 de colisão) e cartão do polo no nível da regional (nome em cima, NAE embaixo, filete na cor do polo) */
+.mt-mn[data-nv="1"]{padding:3px 6px 4px;gap:2px;border-radius:7px}
+.mt-mn[data-nv="1"] b{font-size:10.5px}.mt-mn[data-nv="1"] i{font-size:9.5px;padding:1px 4px}
+.mt-selos .mt-mn.mt-pm{z-index:2;padding:6px 12px 7px;gap:4px;border-radius:var(--r2);box-shadow:inset 0 -3px 0 var(--c),0 8px 20px -8px rgb(0 0 0 / .55)}
+.mt-selos .mt-mn.mt-pm b{font:700 var(--t-sm)/1.1 var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+.mt-selos .mt-mn.mt-pm i{font-size:var(--t-xs);padding:2px 7px;border-radius:5px}
+.mt-selos .mt-mn.off{opacity:.35}
+/* o mapa cabe inteiro na tela com o título compacto */
+@media (min-width:861px){.mt-mapa svg{height:min(calc(100svh - 204px),1100px)}}
+.mt-rampa>span{width:auto;min-width:48px;flex:1 0 auto}
+.mt-rampa em{padding:0 4px;white-space:nowrap}
+@media (max-width:480px){
+  header.cab h1 b{font-size:24px;letter-spacing:.18em;margin-right:-.18em}
+  header.cab>.cab-link{padding:0 10px;font-size:10px;letter-spacing:.06em}
+  header.cab h1 span{gap:7px;letter-spacing:.38em;font-size:10px}
+  header.cab h1 span::before,header.cab h1 span::after{width:12px}
+  header.cab h1 span::after{margin-left:-.38em}
+}
+/* sem repetir dado: com os cartões dos polos no mapa, os botões da barra ficam só com o nome (a NAE já está no cartão) */
+.mt-barra .mt-pchip:not(.mt-atual) i{display:none}
+/* a legenda das faixas de NAE só vale para o mapa colorido: no município (rede dos alimentadores) ela some e libera a lista */
+.nivel-mun .mt-regs{display:none}
+@media (max-width:860px){
+  .mt-selos .mt-mn.mt-pm{padding:4px 9px 5px;gap:3px}
+  .mt-selos .mt-mn.mt-pm b{font-size:10.5px;letter-spacing:.06em}
+  .mt-selos .mt-mn.mt-pm i{font-size:9.5px;padding:1px 5px}
+}
+/* telas muito estreitas: o título não cabe entre o ☰ e o Ranking; volta para baixo do menu, com o Ranking embaixo dele */
+@media (max-width:360px){header.cab{margin-top:0}header.cab>.cab-link{position:static;justify-self:center;margin-top:var(--s2)}}
+/* ====== Busca integrada ao mapa (busca-ativo.js + window.ARGOS_MAPA de mapa-municipios.js) ======
+   O campo fica sempre à vista. Cada opção: ícone do tipo, nome (o trecho digitado em destaque), contexto numa linha
+   (polo, regional, subestação…) e a NAE no mesmo selo vermelho dos cartões do mapa. */
+.sug-op{align-items:center;gap:var(--s2)}
+.sug-op .so-i{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sug-op:hover .so-i,.sug-op.marcado .so-i{stroke:var(--accent)}
+.sug-op .so-x{flex:1;min-width:0;display:grid;gap:1px;text-align:left;color:var(--fg);font-size:inherit}
+.sug-op .so-x b{font:600 var(--t-base)/1.3 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-al .so-x b,.so-ativo .so-x b,.so-os .so-x b{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.so-reg .so-x b{font-size:var(--t-sm);letter-spacing:.08em;text-transform:uppercase}
+.sug-op .so-x small{font-size:var(--t-xs);line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug-op mark{background:none;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.sug-op .so-n{flex:none;font:700 var(--t-xs)/1.2 var(--f-mono);font-style:normal;padding:2px 7px;border-radius:5px;background:#b8431f;color:#fff;font-variant-numeric:tabular-nums}
+/* resultado de ativo e OS: o link abre a página do alimentador; o botão mostra o alimentador aqui no mapa */
+#ativo-res li.res-li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s2);padding-right:var(--s2)}
+#ativo-res .res-ponto{display:grid;gap:2px;align-content:center;min-height:56px;width:100%;padding:var(--s3);border:0;border-radius:var(--r1);background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+#ativo-res .res-ponto:hover{background:var(--hover)}#ativo-res .res-ponto:focus-visible{outline-offset:-2px}
+#ativo-res .res-ponto b{font:600 var(--t-base)/1.3 var(--f-mono);font-variant-numeric:tabular-nums}
+#ativo-res .res-ponto span{font-size:var(--t-sm);color:var(--muted)}#ativo-res .res-ponto .ir{color:var(--accent);font-weight:600}
+#ativo-res li.res-li.com-ponto{grid-template-columns:minmax(0,1fr);gap:0;padding-right:0}
+#ativo-res li.com-ponto a.res-al{min-height:36px;padding:0 var(--s3) var(--s2);font-size:var(--t-sm);font-weight:600;color:var(--accent)}
+.ativo .ir-mapa{min-height:36px;padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--rp);background:var(--paper);color:var(--fg);
+  font:600 var(--t-xs) var(--f-body);white-space:nowrap;cursor:pointer}
+.ativo .ir-mapa:hover{filter:none;border-color:var(--accent);color:var(--accent)}
+/* lista dos alimentadores do município aberto: abre embaixo da logo (busca-ativo.js), com a miniatura da rede de cada um;
+   passar o mouse acende a rede no mapa, o 1º toque dá zoom e tocar no que está em foco abre a página dele */
+#ativo-res.lista-mun{max-height:min(45svh,440px)}
+.sug-op .so-mini{flex:none;width:56px;height:40px;border-radius:6px;background:var(--bg);overflow:hidden}
+.sug-op .so-mini svg{display:block;width:100%;height:100%}
+.sug-op .so-mini path{fill:none;stroke:var(--rede);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sug-op.foco{box-shadow:inset 0 0 0 1px var(--rede)}
+.sug-op.foco .so-x small{color:var(--fg)}
+/* legenda NAE-Vegetação na barra, logo depois do olho e do campo de busca: aberta mostra a faixa de cores na mesma linha;
+   o título recolhe e reabre (no celular começa recolhida e, aberta, cai para a linha de baixo) */
+.mt-barra .mt-regs{position:relative;left:auto;bottom:auto;z-index:auto;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);box-shadow:none}
+.mt-barra .mt-regs-c{position:static;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3);min-width:0;padding:4px var(--s3) 4px 0;
+  border:0;background:none;box-shadow:none}
+.mt-barra .mt-regs:not([open]) .mt-regs-c{display:none}
+.mt-barra .mt-regs>summary::after{transform:rotate(-45deg);margin:0}
+.mt-barra .mt-regs[open]>summary::after{transform:rotate(135deg);margin:0}
+/* ====== Legenda fixa na barra, NAE escondível e tela cheia (mapa-municipios.js) ======
+   A legenda das faixas de NAE fica na barra da lupa (que acompanha a rolagem), logo depois do olho, numa linha só. O botão
+   "NAE-Vegetação" recolhe ela; recolhida, o #mapa-to ganha .sem-nae e os números de NAE saem do mapa (fica só a cor).
+   (#mapa-to na frente: estas regras valem sobre as da legenda antiga em <details>) */
+#mapa-to .mt-barra .mt-regs{position:relative;left:auto;bottom:auto;z-index:auto;display:block;max-width:100%;margin:0 auto 10px;
+  padding:7px var(--s3) 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);box-shadow:var(--sh1);
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#mapa-to .mt-barra .mt-regs-c{position:static;display:grid;gap:6px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+  white-space:nowrap;animation:mt-desce .18s ease-out}
+#mapa-to .mt-barra .mt-regs-c[hidden]{display:none}
+#mapa-to .mt-barra .mt-regs-t{font:700 10.5px/1 var(--f-mono);letter-spacing:.1em}
+@keyframes mt-desce{from{opacity:0;transform:translateY(-6px)}}
+/* orelhinha: pendurada embaixo do painel (seta para cima = esconder); recolhida, sobra só ela, com a mini faixa de cores */
+.mt-regs-b{position:absolute;left:50%;top:100%;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-width:48px;height:22px;margin-top:-1px;padding:0 10px;border:1px solid var(--line);border-top:0;border-radius:0 0 9px 9px;
+  background:var(--paper);color:var(--muted);font:700 var(--t-xs)/1 var(--f-body);letter-spacing:.06em;cursor:pointer}
+.mt-regs-b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.mt-regs:hover .mt-regs-b,.mt-regs-b:focus-visible{color:var(--accent)}
+.mt-regs-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mt-regs-m,.mt-regs-o{display:none}
+#mapa-to .mt-barra .mt-regs.fechada{margin:0 auto;padding:0;border:0;background:none;box-shadow:none}
+/* mais ao centro e sempre em cima: as margens automáticas centralizam a legenda (ou a orelhinha) no espaço livre da barra;
+   no computador a trilha dos polos continua junto do olho e a legenda vem depois dela */
+@media (min-width:861px){#mapa-to .mt-barra .mt-regs{order:1}}
+.mt-regs.fechada .mt-regs-b{position:static;transform:none;height:30px;margin:0;padding:0 10px;border-top:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:var(--sh1)}
+.mt-regs.fechada .mt-regs-b svg{transform:rotate(180deg)}
+.mt-regs.fechada .mt-regs-m{display:inline-flex}.mt-regs.fechada .mt-regs-o{display:inline}
+#mapa-to .mt-regs-m i{width:5px;height:10px;border-radius:0;box-shadow:none}
+.mt-regs-m i:first-child{border-radius:2px 0 0 2px}.mt-regs-m i:last-child{border-radius:0 2px 2px 0}
+.mt-f-c{display:none}
+@media (prefers-reduced-motion:reduce){#mapa-to .mt-barra .mt-regs-c{animation:none}.mt-regs-b svg{transition:none}}
+/* no município (rede dos alimentadores) a rampa de cores não vale: a legenda some e libera a barra, como antes */
+#mapa-to:has(.mt-mapa.nivel-mun) .mt-barra .mt-regs{display:none}
+@media (max-width:600px){
+  #mapa-to .mt-barra .mt-rampa>span{min-width:30px}
+  .mt-f-l{display:none}.mt-f-c{display:inline}
+}
+/* lista do município aberto embaixo da logo: com o campo recolhido a barra só tem o olho; a lista mantém a largura dela */
+.mt-barra #ativo-res{right:auto;width:min(460px,calc(100vw - 32px))}
+/* NAE escondida: só o número sai; nome, cor e posição continuam */
+.sem-nae .mt-regcards i,.sem-nae .mt-selos .mt-mn i,.sem-nae .mt-nomes2 .mt-mn i,.sem-nae .mt-pchip i,.sem-nae .mt-dica-h i,
+.sem-nae .mt-al i,.sem-nae #ativo-res .so-n{display:none}
+.sem-nae .mt-nomes2 .mt-mn[data-nv="2"]{display:none}
+/* visões do mapa (mapa-municipios.js: NAE, Manutenção, Inspeção, Insp→manut, Limpeza de faixa): o título da legenda é o
+   botão que troca a visão (com a setinha); recolhida, a orelhinha abre o mesmo menu. O menu cai embaixo da legenda (ou da
+   orelhinha), no papel e na borda dela; o resto da legenda (cores, faixas, números) não muda de desenho */
+#mapa-to .mt-vis-b{justify-self:start;display:inline-flex;align-items:center;gap:4px;margin:-5px -6px;padding:5px 6px;border:0;border-radius:6px;
+  background:none;color:var(--muted);text-align:left;cursor:pointer}
+#mapa-to .mt-vis-b svg{flex:none;width:11px;height:10px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+#mapa-to .mt-vis-b:hover,#mapa-to .mt-vis-b[aria-expanded="true"]{color:var(--accent)}
+#mapa-to .mt-vis-b[aria-expanded="true"] svg{transform:rotate(180deg)}
+#mapa-to .mt-vis-b:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.mt-vis-menu{position:absolute;left:50%;top:calc(100% + 28px);z-index:6;transform:translateX(-50%);display:grid;gap:1px;width:max-content;min-width:250px;
+  max-width:calc(100vw - 24px);padding:5px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);box-shadow:var(--sh2);
+  cursor:default;animation:mt-desce .15s ease-out;overflow-y:auto;overscroll-behavior:contain}   /* max-height no JS: tela baixa rola por dentro */
+.mt-vis-menu[hidden]{display:none}
+.mt-regs.fechada .mt-vis-menu{top:calc(100% + 6px)}
+.mt-vis-op{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:9px;align-items:center;width:100%;min-height:42px;padding:5px 12px 5px 9px;
+  border:0;border-radius:7px;background:none;color:var(--fg);font:600 var(--t-sm)/1.25 var(--f-body);text-align:left;cursor:pointer}
+.mt-vis-op i{grid-row:span 2;width:14px;height:14px;border:2px solid var(--line-forte);border-radius:50%;box-sizing:border-box}
+.mt-vis-op[aria-checked="true"] i{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 2.5px,transparent 3px)}
+.mt-vis-op[aria-checked="true"] b{color:var(--accent)}
+.mt-vis-op small{grid-column:2;font:400 var(--t-xs)/1.3 var(--f-body);color:var(--muted)}
+.mt-vis-op:hover,.mt-vis-op:focus{background:var(--hover);outline:none}
+.mt-vis-op:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mt-vis-sep{height:1px;margin:3px 8px;background:var(--line)}
+.mt-vis-leg{display:block;min-height:38px;padding-left:32px;color:var(--muted);font-weight:500}
+@media (prefers-reduced-motion:reduce){.mt-vis-menu{animation:none}#mapa-to .mt-vis-b svg{transition:none}}
+/* toque: alvos de 40 px (trilha, título das visões e orelhinha da legenda) sem mudar o desenho no computador */
+@media (pointer:coarse){
+  .mt-passo{min-height:40px}
+  #mapa-to .mt-vis-b{min-height:40px;margin:-12px -6px}
+  .mt-regs-b,.mt-regs.fechada .mt-regs-b{height:40px}
+  .mt-vis-menu{top:calc(100% + 46px)}
+}
+.mt-regcards button{white-space:nowrap}   /* "49.129 OS" perto da beira do mapa não quebra em duas linhas */
+/* botão de tela cheia: canto de cima, à direita do mapa */
+.mt-tc{position:absolute;top:0;right:0;z-index:5;display:grid;place-items:center;width:var(--alvo);height:var(--alvo);padding:0;
+  border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);color:var(--fg);box-shadow:var(--sh1);cursor:pointer}
+.mt-tc:hover{color:var(--accent);border-color:var(--accent)}
+.mt-tc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#mapa-to .mt-tc svg{display:block;width:20px;height:20px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* tela cheia (API do navegador ou, sem ela, .mt-cheia): barra em cima, o mapa ocupa o resto da tela */
+#mapa-to:is(:fullscreen,:-webkit-full-screen,.mt-cheia){position:fixed;inset:0;z-index:1000;width:auto;height:auto;max-width:none;margin:0;
+  padding:var(--s3) var(--s4);grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:var(--s3);background:var(--bg);overflow:hidden}
+#mapa-to:is(:fullscreen,:-webkit-full-screen,.mt-cheia) .mt-barra{position:relative;top:auto}
+#mapa-to:is(:fullscreen,:-webkit-full-screen,.mt-cheia) .mt-mapa{min-height:0;height:100%}
+#mapa-to:is(:fullscreen,:-webkit-full-screen,.mt-cheia) .mt-mapa>svg{width:auto;max-width:100%;height:100%;min-height:0;max-height:none}
+html.mt-cheia-trava,html.mt-cheia-trava body{overflow:hidden}
+/* nome do município fora dele (quando não cabe dentro): fio fino do município até o cartão */
+.mt-fios{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1}
+.mt-fios line{stroke:var(--cartao-fg);stroke-opacity:.55;stroke-width:1}
+.mt-fios circle{fill:var(--selo);stroke:var(--cartao);stroke-width:1}
+:root[data-theme="light"] .mt-fios line{stroke:#1b2024;stroke-opacity:.6}
+/* bandeirinhas (mapa-municipios.js): os cartões das regionais e, na regional, os dos polos ficam logo acima do contorno,
+   presos por um fio curto que sobe de um ponto do contorno (o fio do polo na cor dele) */
+.mt-regcards button{transform:none}
+.mt-selos .mt-mn.mt-pm{transform:none}
+.mt-bandeiras{position:absolute;inset:0;z-index:1;pointer-events:none}
+.mt-fio{position:absolute;height:2px;margin-top:-1px;transform-origin:0 50%;border-radius:1px;background:var(--c,var(--cartao-fg));
+  box-shadow:0 0 0 1px rgb(0 0 0 / .45);animation:mt-surge .3s ease-out}
+.mt-pino{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--c,var(--cartao-fg));
+  box-shadow:0 0 0 2px var(--cartao),0 1px 4px rgb(0 0 0 / .5);animation:mt-surge .3s ease-out}
+.voando .mt-bandeiras{display:none}
+@media (prefers-reduced-motion:reduce){.mt-fio,.mt-pino{animation:none}}
+/* mapa da página inicial (mapa-raiox.js): a pinça de dois dedos no mapa abre a tela cheia em vez de ampliar a página;
+   raio-X (Ctrl+X ou segurar o olho): uma onda sai do olho e, atrás dela, o Tocantins vira um filme escuro com a rede de
+   todos os alimentadores em ciano no lugar da NAE (cartões, números e nomes saem). Cores fixas: é um filme, igual nos dois temas */
+.mapa-to:not(.mt-cheia):not(:fullscreen) .mt-mapa{touch-action:pan-x pan-y}
+.rx-camada{pointer-events:none}.raiox .rx-camada{pointer-events:auto}
+.rx-filme{fill:#04131b;fill-opacity:.95;stroke:#2a7f9c;stroke-opacity:.45;stroke-width:.6;vector-effect:non-scaling-stroke;pointer-events:none}
+.rx-redes{transition:opacity .45s ease-out}
+.rx-redes path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.rx-brilho{stroke:#3ee6ff;stroke-width:5;stroke-opacity:.07;pointer-events:stroke;cursor:pointer}
+.rx-fio{stroke:#bdf5ff;stroke-width:.8;stroke-opacity:.62;pointer-events:none}
+.rx-redes g{animation:rx-surge .6s ease-out}
+.rx-redes g.on .rx-fio{stroke:#fff;stroke-width:2.4;stroke-opacity:1}
+.rx-redes g.on .rx-brilho{stroke-opacity:.4;stroke-width:10}
+.rx-anel{fill:none;stroke:#8ff5ff;stroke-width:3;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 8px #3ee6ff);pointer-events:none}
+@keyframes rx-surge{from{opacity:0}to{opacity:1}}
+.mt-mapa>*{transition:opacity .35s}
+.raiox .mt-mapa>:not(svg):not(.mt-tc):not(.rx-aviso):not(.rx-balao){opacity:0;pointer-events:none}
+.raiox .mt-regs{opacity:.3;pointer-events:none}
+.lupa.rx-olho .argos-img{animation:rx-olho 1.8s ease-in-out infinite}
+.raiox-vai .lupa.rx-olho .argos-img{animation:rx-pisca .45s ease-out,rx-olho 1.8s ease-in-out .45s infinite}
+@keyframes rx-olho{0%,100%{filter:drop-shadow(0 0 3px #3ee6ff) brightness(1.15)}50%{filter:drop-shadow(0 0 12px #3ee6ff) brightness(1.7) saturate(.5)}}
+@keyframes rx-pisca{0%{transform:scale(1);filter:brightness(1)}40%{transform:scale(1.25);filter:drop-shadow(0 0 18px #8ff5ff) brightness(2.4)}100%{transform:scale(1)}}
+.rx-aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;
+  max-width:calc(100% - 24px);padding:7px 14px;border-radius:12px;background:#04131bee;border:1px solid #2a7f9c;color:#c4f7ff;
+  font:500 13px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 18px #3ee6ff33;pointer-events:none}
+.rx-aviso b{color:#8ff5ff;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.rx-tecla{color:#7fb3c2;font-size:12px}
+.rx-balao{position:absolute;z-index:7;display:grid;gap:1px;padding:6px 10px;border-radius:8px;background:#04131bf2;border:1px solid #3ee6ff;
+  color:#c4f7ff;font:500 12px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.rx-balao b{color:#fff;font-size:13px}
+@media (prefers-reduced-motion:reduce){.rx-redes g,.lupa.rx-olho .argos-img,.raiox-vai .lupa.rx-olho .argos-img{animation:none}
+  .lupa.rx-olho .argos-img{filter:drop-shadow(0 0 8px #3ee6ff)}}

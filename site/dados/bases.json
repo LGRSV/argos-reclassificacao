@@ -1,0 +1,42 @@
+{
+ "critica": {
+  "arquivo": "Critica-CHEIO_09-2026.txt, Critica-CHEIO_10-2026.txt, Critica-CHEIO_11-2026.txt",
+  "ate": "2026-11-09",
+  "enviado": "2026-11-15",
+  "meses": [
+   "2026-01",
+   "2026-11"
+  ],
+  "nome": "Crítica (NAE)"
+ },
+ "executadas": {
+  "arquivo": "OS_STATUS.parquet",
+  "ate": "2026-11-15",
+  "enviado": "2026-11-16",
+  "nome": "OS de manutenção executadas",
+  "os": 234286,
+  "processado": "2026-11-16"
+ },
+ "inspecao": {
+  "arquivo": "BASE INSPEÇÃO.xlsx",
+  "ate": "2026-10-09",
+  "nome": "Base de inspeção",
+  "os": 2188,
+  "processado": "2026-10-13"
+ },
+ "limpeza": {
+  "arquivo": "OS_STATUS.parquet",
+  "ate": "2026-11-15",
+  "enviado": "2026-11-16",
+  "nome": "OS de limpeza de faixa",
+  "os": 2797,
+  "processado": "2026-11-16"
+ },
+ "manutencao": {
+  "arquivo": "OS GERADAS PELA INSPEÇÃO.xlsx",
+  "ate": "2026-10-10",
+  "nome": "OS de manutenção da inspeção",
+  "os": 4835,
+  "processado": "2026-11-16"
+ }
+}

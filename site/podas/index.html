@@ -1,0 +1,901 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ARGOS · Mapa de podas</title>
+<script>(function(){var t;try{t=localStorage.getItem("tema")}catch(e){}document.documentElement.dataset.theme=t==="claro"?"light":"dark"})()</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/leaflet/leaflet.css">
+<style>
+:root{--pd-ok:#22c55e;--pd-pend:#facc15;--pd-crit:#ef4444;--pd-sem:#d1d5db;--pd-nae:#8a0303}
+.w{max-width:1320px;margin:0 auto}
+.pd-cab{display:grid;gap:4px}
+.pd-cab h1{font:700 var(--t-2xl,30px)/1.1 var(--f-display);margin:0}
+.pd-cab p{margin:0;color:var(--muted);font-size:var(--t-sm)}
+/* mapa */
+.mapbox{position:relative;z-index:0;isolation:isolate;border-radius:var(--r3);overflow:hidden;background:var(--mapbg);box-shadow:var(--sh2)}
+#map{height:min(80vh,820px);min-height:460px;background:var(--mapbg)}
+.mapbox:fullscreen{border-radius:0}
+.mapbox:fullscreen #map,body.tela-cheia #map{height:100vh;height:100dvh;min-height:0}
+body.tela-cheia{overflow:hidden}
+body.tela-cheia .mapbox{position:fixed;inset:0;z-index:3000;border-radius:0}
+.mapbox :focus-visible{outline:2px solid var(--foco-mapa);outline-offset:2px}
+.leaflet-container{font-family:var(--f-body)}
+.leaflet-container .leaflet-control-attribution{background:rgba(15,20,23,.6);color:#cfd5d8;font-size:10.5px;border-radius:var(--r1) 0 0 0;padding:1px 6px}
+.leaflet-container .leaflet-control-attribution a{color:#e7eaeb}
+.g-logo{height:16px;vertical-align:-4px;margin-right:4px}
+.leaflet-tooltip.pd-tip{background:var(--vidro);color:var(--vidro-fg);border:1px solid var(--vidro-borda);border-radius:var(--r2);box-shadow:var(--sh-vidro);padding:6px 10px;font:500 var(--t-sm)/1.35 var(--f-body)}
+.leaflet-tooltip.pd-tip::before{display:none}
+.leaflet-tooltip.pd-tip small{display:block;color:#cfd5d8}
+.vidro{background:var(--vidro);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--vidro-fg);border:1px solid var(--vidro-borda);border-radius:var(--r2);box-shadow:var(--sh-vidro)}
+/* canto de cima: olho + cidades */
+.pd-topo{position:absolute;left:12px;top:12px;z-index:900;display:flex;gap:var(--s2);align-items:center;max-width:calc(100% - 24px)}
+.pd-olho{flex:none;width:48px;height:44px;display:grid;place-items:center;padding:0;border-radius:999px;cursor:pointer}
+.pd-olho img{width:34px;height:auto;pointer-events:none}
+.pd-olho[aria-expanded=true]{border-color:var(--accent)}
+.pd-cids{display:flex;gap:2px;padding:3px}
+.pd-cids button{font:600 var(--t-sm) var(--f-body);color:#cfd5d8;background:none;border:0;border-radius:var(--r1);padding:0 12px;min-height:36px;cursor:pointer}
+.pd-cids button:hover{color:#fff;background:var(--vidro-hover)}
+.pd-cids button[aria-pressed=true]{background:#323a41;color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+/* lista do olho */
+.pd-drop{position:absolute;left:12px;top:64px;z-index:950;width:min(360px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;overscroll-behavior:contain;padding:var(--s2);display:grid;gap:var(--s2)}
+.pd-drop[hidden],#opcoes[hidden],.pd-res[hidden]{display:none}
+.pd-drop .busca{max-width:none;min-height:42px;background:rgba(0,0,0,.35);color:#fff;border-color:var(--vidro-borda)}
+.pd-drop .busca::placeholder{color:#aab3b9}
+.pd-t{margin:var(--s1) var(--s2) 0;font:700 var(--t-xs)/1.4 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#aab3b9}
+.pd-op{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:6px var(--s2);border:0;border-radius:var(--r1);background:none;color:#fff;font:600 var(--t-sm) var(--f-body);text-align:left;cursor:pointer}
+.pd-op:hover{background:var(--vidro-hover)}
+.pd-op .n{flex:1;min-width:0}
+.pd-op .c{font:600 var(--t-xs) var(--f-mono);color:#cfd5d8;white-space:nowrap}
+.pd-op i{flex:none;width:14px;height:14px;border-radius:3px;background:var(--c)}
+.pd-op i.pt{border-radius:50%;border:1.5px solid #fff}
+.pd-op svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pd-op[aria-pressed=false]{color:#8b959c}
+.pd-op[aria-pressed=false] i{opacity:.35}
+.pd-op .on,.pd-op[aria-pressed=false] .off{display:block}.pd-op .off,.pd-op[aria-pressed=false] .on{display:none}
+.pd-seg{display:flex;gap:2px;padding:0 var(--s2) var(--s1)}
+.pd-seg button{flex:1;font:600 var(--t-sm) var(--f-body);color:#cfd5d8;background:rgba(255,255,255,.06);border:0;border-radius:var(--r1);min-height:36px;cursor:pointer}
+.pd-seg button[aria-pressed=true]{background:#323a41;color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+.pd-res{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pd-res li{display:grid;gap:1px;padding:6px var(--s2);border-radius:var(--r1);cursor:pointer}
+.pd-res li b{font:600 var(--t-sm)/1.25 var(--f-body);overflow-wrap:anywhere}
+.pd-res li small{font:var(--t-xs)/1.3 var(--f-mono);color:#aab3b9}
+.pd-res li:hover,.pd-res li[aria-selected=true]{background:var(--vidro-hover);box-shadow:inset 0 0 0 1px var(--accent)}
+.pd-res .nada{cursor:default;color:#aab3b9;font-size:var(--t-sm)}
+/* legenda (canto de baixo, à esquerda) */
+.pd-card{width:0!important;height:0!important;pointer-events:none}
+.qc{position:absolute;transform:translate(-50%,-50%) scale(var(--e,1));width:max-content;max-width:300px;background:rgba(15,20,23,.88);color:#f3f4f4;border:1px solid var(--vidro-borda);border-left:4px solid var(--c);border-radius:8px;padding:6px 9px 7px;font:600 11px/1.25 var(--f-body);box-shadow:var(--sh-vidro);--qm:#aab3b9}
+/* card sem backdrop-filter: com dezenas na tela, o desfoque dobrava o tempo de cada quadro ao arrastar (fundo já quase opaco) */
+.qc-h{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.qc-h b{font:700 13px/1.1 var(--f-display)}
+.qc-m{margin:3px 0 0;max-width:250px;white-space:normal;font:500 10px/1.25 var(--f-body);color:#ffd9d2}
+.qc-h em{margin-left:auto;font:600 9.5px/1 var(--f-body);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:#cfd5d8}
+.qc-l{display:flex;flex-wrap:wrap;gap:2px 12px;margin:5px 0 4px;white-space:nowrap;color:var(--qm)}
+.qc-l b{color:#fff;font-variant-numeric:tabular-nums;font-size:12px}
+.qt{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:10.5px;width:100%}
+.qt caption{caption-side:top;text-align:left;font:600 9.5px/1.3 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--qm);padding:2px 0}
+.qt th{font-weight:600;color:var(--qm);text-align:left;padding:1px 6px 1px 0;white-space:nowrap}
+.qt thead th{text-align:right;padding:1px 4px}
+.qt td{text-align:right;padding:1px 4px;min-width:27px;border-radius:3px}
+.qt td.z{color:var(--qm);opacity:.6}
+.pd-hist{--qm:var(--muted)}
+.pd-hist .qt td{color:var(--fg)}
+.pd-hist .qt td.z{color:var(--muted)}
+.pd-hist .qc-l b{color:var(--fg)}
+.pd-rot{width:0!important;height:0!important;pointer-events:none}
+.pd-rot span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1.1 var(--f-body);color:#fff;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 2px #000}
+.pd-rot.q span{font:700 13px/1.1 var(--f-display);letter-spacing:.02em}
+.pd-leg{position:absolute;left:12px;bottom:24px;z-index:900;display:grid;gap:4px;padding:var(--s2) var(--s3);font:600 var(--t-xs)/1.2 var(--f-body)}
+.pd-leg[hidden]{display:none}
+.pd-leg div{display:flex;align-items:center;gap:var(--s2)}
+.pd-leg i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.pd-leg small{font:500 10.5px/1.2 var(--f-body);color:#cfd5d8}
+.pd-leg i.pt{border-radius:50%;border:1.5px solid #fff;width:11px;height:11px}
+.pd-leg hr{border:0;border-top:1px solid var(--vidro-borda);margin:2px 0}
+/* tela cheia (canto de baixo, à direita) */
+.pd-tc{position:absolute;right:12px;bottom:28px;z-index:900;width:44px;height:44px;display:grid;place-items:center;padding:0;cursor:pointer}
+.pd-tc:hover{background:#262d33}
+.pd-tc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pd-tc .sai,.pd-tc[aria-pressed=true] .abre{display:none}.pd-tc[aria-pressed=true] .sai{display:block}
+.banner{position:absolute;left:72px;right:72px;top:12px;z-index:960;padding:var(--s2) var(--s3);font-size:var(--t-sm)}
+.banner[hidden]{display:none}
+.banner b{color:#fde68a}
+/* painel de detalhes, dentro do mapa */
+.pd-painel{position:absolute;top:12px;right:12px;bottom:84px;z-index:940;width:min(360px,calc(100% - 24px));background:var(--paper);color:var(--fg);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--sh2);padding:var(--s4);overflow:auto;overscroll-behavior:contain}
+.pd-painel[hidden]{display:none}
+.pd-x{position:absolute;top:var(--s2);right:var(--s2);width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid var(--line-forte);border-radius:var(--r2);background:var(--paper);color:var(--fg);cursor:pointer}
+.pd-x:hover{border-color:var(--accent)}
+.pd-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.pd-det{display:grid;gap:var(--s4)}
+.pd-det h2{font:700 var(--t-xl)/1.2 var(--f-display);margin:0;padding-right:48px;overflow-wrap:anywhere}
+.pd-det h2:focus{outline:none}
+.pd-tipo{margin:2px 0 0;font:var(--t-xs)/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.pd-sit{display:grid;gap:4px;border-left:4px solid var(--c);padding:6px var(--s3);background:color-mix(in srgb,var(--fg) 4%,transparent);border-radius:0 var(--r1) var(--r1) 0}
+.pd-sit b{font:700 var(--t-md)/1.2 var(--f-body)}
+.pd-sit span{font-size:var(--t-sm);color:var(--muted)}
+.pd-kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s4);margin:0}
+.pd-kp div{border-top:2px solid var(--line);padding-top:var(--s2);min-width:0}
+.pd-kp dt{font:600 var(--t-xs)/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pd-kp dd{margin:2px 0 0;font:700 var(--t-lg)/1.25 var(--f-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pd-kp dd small{display:block;font:var(--t-xs)/1.3 var(--f-body);color:var(--muted)}
+.pd-det h3{font:600 var(--t-xs)/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s2)}
+.pd-als{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.pd-als li{font:600 var(--t-xs) var(--f-mono);border:1px solid var(--line);border-radius:var(--rp);padding:4px 10px}
+.pd-als li.alto{border-color:var(--alerta);color:var(--alerta)}
+.pd-als li em{font:600 10px var(--f-body);font-style:normal;letter-spacing:.04em;text-transform:uppercase;margin-left:6px}
+.pd-peq{margin:var(--s2) 0 0;font-size:var(--t-xs);color:var(--muted)}
+.pd-os{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
+.pd-os li{display:grid;gap:1px;border-left:3px solid var(--line-forte);border-radius:0 var(--r1) var(--r1) 0;padding:4px var(--s3);background:color-mix(in srgb,var(--fg) 4%,transparent);font-size:var(--t-sm)}
+.pd-os li.ex{border-left-color:var(--pd-ok)}
+.pd-os li.pe{border-left-color:var(--pd-pend)}
+.pd-os li.nae{border-left-color:var(--pd-nae)}
+.pd-os li.zona{border-left-style:dashed}
+.pd-nae-t{display:flex;align-items:center;gap:var(--s2)}
+.pd-nae-t i{width:12px;height:12px;border-radius:50%;background:var(--pd-nae);border:1.5px solid #fff;flex:none}
+.pd-os b{font:600 var(--t-sm) var(--f-mono);overflow-wrap:anywhere}
+.pd-os span{color:var(--muted);font-size:var(--t-xs)}
+.pd-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.pd-links a{display:grid;justify-items:center;gap:2px;padding:var(--s2) 4px;min-height:52px;border:1px solid var(--line-forte);border-radius:var(--r2);color:var(--fg);text-decoration:none;font:600 var(--t-xs)/1.2 var(--f-body);text-align:center}
+.pd-links a:hover{border-color:var(--accent);color:var(--accent)}
+.pd-links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nota{color:var(--muted);font-size:var(--t-xs);margin:0;max-width:110ch}
+@media(max-width:700px){
+  #map{height:clamp(420px,72svh,700px)}
+  .pd-painel{top:auto;left:8px;right:8px;bottom:28px;width:auto;max-height:56%;border-radius:var(--r3)}
+  .pd-leg{bottom:20px}
+  body.pd-aberto .pd-leg,body.pd-aberto .pd-tc{display:none}
+  .pd-cids button{padding:0 9px}
+  .banner{left:12px;right:12px;top:64px}
+}
+</style>
+</head><body><div class="wrap w">
+<header class="pd-cab"><span class="eyebrow">Manutenção · poda de árvore</span><h1>Mapa de podas</h1><p id="fonte"></p></header>
+
+<div class="mapbox" id="box">
+  <div id="map" role="application" aria-label="Mapa de podas"></div>
+  <div class="pd-topo">
+    <button type="button" class="pd-olho vidro" id="olho" aria-expanded="false" aria-controls="drop" aria-label="Buscar e escolher o que ver no mapa" title="Buscar e camadas">
+      <img src="../assets/argos.png" alt="" width="34" height="23"></button>
+    <div class="pd-cids vidro" id="cids" role="group" aria-label="Cidade"></div>
+  </div>
+  <div class="pd-drop vidro" id="drop" hidden>
+    <input id="q" class="busca" type="search" placeholder="Quadra, OS ou ativo" autocomplete="off" spellcheck="false" aria-label="Buscar quadra, OS ou ativo" aria-controls="res">
+    <ul class="pd-res" id="res" role="listbox" aria-label="Resultados" hidden></ul>
+    <div id="opcoes">
+      <p class="pd-t">Camadas</p><div id="cam"></div>
+      <p class="pd-t">Situação</p><div id="sit"></div>
+      <p class="pd-t">Fundo</p>
+      <div class="pd-seg" id="fundo"><button type="button" data-f="sat" aria-pressed="true">Satélite</button><button type="button" data-f="liso" aria-pressed="false">Liso</button></div>
+    </div>
+  </div>
+  <div class="pd-leg vidro" id="leg" aria-label="Legenda"></div>
+  <button type="button" class="pd-tc vidro" id="tc" aria-pressed="false" aria-label="Tela cheia" title="Tela cheia">
+    <svg class="abre" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg class="sai" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+  <aside class="pd-painel" id="painel" aria-label="Detalhes" aria-live="polite" hidden></aside>
+  <div class="banner vidro" id="nosat" hidden><b>A imagem de satélite não carregou.</b> Confira a internet.</div>
+  <div class="banner vidro" id="nolib" hidden><b>O mapa não carregou.</b> Recarregue a página.</div>
+</div>
+
+<p class="nota" id="nota"></p>
+</div>
+
+<script src="../assets/leaflet/leaflet.js"></script>
+<script src="../assets/mapa-satelite.js"></script>
+<script src="../dados/podas.js?v=20261110b"></script>
+<script src="../dados/quadras.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const NF = new Intl.NumberFormat('pt-BR'), nf = n => NF.format(Number(n));   // um formatador só: toLocaleString a cada número pesava no pan
+const br = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+const sem = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const cap = s => { s = String(s ?? '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const OLHO = '<svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+  '<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+
+const ORDEM = ['executado', 'pendente', 'critico', 'sem'];
+const ROT = {executado: 'Executado', pendente: 'Pendente', critico: 'Crítico', sem: 'Sem poda recente'};
+const ROTP = {executado: 'Executada (6 meses)', pendente: 'Pendente', critico: 'Pendente emergencial/urgente'};
+const COR = {executado: '#22c55e', pendente: '#facc15', critico: '#ef4444', sem: '#d1d5db'};
+const LEGX = {critico: 'OS urgente ou NAE sem poda'};   // o porquê do Crítico, curto, na legenda
+const OPAC = {executado: .5, pendente: .55, critico: .6, sem: .25};
+const SANGUE = '#8a0303';
+const P = window.PODAS;
+const CIDADES = P && P.cidades ? ['Palmas', 'Araguaína', 'Gurupi'].filter(c => Array.isArray(P.cidades[c])) : [];
+const titulo = a => a.tipo === 'quadra' && a.setores ? 'Quadra ' + a.nome : a.nome || 'Setor IBGE ' + a.id;
+const TIPOA = {quadra: 'Quadra', bairro: 'Bairro', area: 'Área verde ou de equipamento', setor: 'Setor censitário'};
+const TIPO = t => t === 'poste' ? 'Poste' : t === 'TR' ? 'Trafo' : 'Chave/equipamento (' + t + ')';
+// abreviaturas do tipo de ativo da Crítica, por extenso
+const ABR = {TR: 'Trafo', 'TR PART': 'Trafo particular', DJ: 'Disjuntor', RL: 'Religador', 'CH FUS': 'Chave fusível', 'CH FUS REL': 'Chave fusível religadora',
+  'CH FACA': 'Chave faca', 'CH BYPASS': 'Chave bypass', 'TRIP SAVER': 'Trip saver', UC: 'Unidade consumidora'};
+const abr = t => ABR[t] || t;
+const mesTxt = m => ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1] + '/' + m.slice(0, 4);
+const dataNae = d => br(d.slice(0, 10)) + (d.length > 10 ? ' ' + d.slice(11) : '');
+
+if (!P || !CIDADES.length) { $('nolib').innerHTML = '<b>Os dados de poda não carregaram.</b> Recarregue a página.'; $('nolib').hidden = false; return; }
+if (typeof L === 'undefined') { $('nolib').hidden = false; return; }
+
+// ---- quadras com nome: os setores do IBGE juntados na quadra/bairro (dados/quadras.js) -------------------------
+// Palmas: contorno oficial do GeoPalmas ("405 Sul" = ARSO 42); Araguaína e Gurupi: o bairro dos endereços (CNEFE 2022).
+// Situação refeita com a mesma regra do setor.
+const Q = window.PODAS_QUADRAS;
+function juntar(c) {
+  const grupos = Q && Q.cidades && Q.cidades[c]; if (!grupos) return;
+  const por = new Map(P.cidades[c].map(a => [a.id, a])), usados = new Set(), out = [];
+  grupos.forEach(g => {
+    const ss = g.s.map(id => por.get(id)).filter(Boolean); if (!ss.length) return;
+    ss.forEach(x => usados.add(x.id));
+    const soma = k => ss.reduce((t, x) => t + (x[k] || 0), 0);
+    const uniao = k => [...new Set(ss.flatMap(x => x[k] || []))].sort();
+    const a = {id: g.n || ss[0].id, tipo: g.t, nome: g.n, cod: g.c || '', setores: ss.map(x => x.id), rot: g.r, geo: g.geo,
+      exec6m: soma('exec6m'), pend: soma('pend'), crit: soma('crit'), total: soma('total'),
+      ult: ss.map(x => x.ult || '').sort().pop(), als: uniao('als'), nae_alto: uniao('nae_alto'),
+      apelidos: [...new Set(ss.map(x => x.nome).filter(Boolean))]};          // nome antigo do setor, para a busca
+    const vistas = new Set(), quando = o => o[4] || o[3] || '';
+    const ex = o => /^exec/i.test(o[1] || '');
+    a.os = ss.flatMap(x => x.os || []).filter(o => !vistas.has(o[0]) && vistas.add(o[0]))   // todas as pendentes, depois as 12 executadas mais novas
+      .sort((x, y) => (ex(x) - ex(y)) || (quando(y) > quando(x) ? 1 : quando(y) < quando(x) ? -1 : 0));
+    a.os = a.os.filter(o => !ex(o)).concat(a.os.filter(ex).slice(0, 12));
+    out.push(a);
+  });
+  P.cidades[c].forEach(a => { if (!usados.has(a.id)) out.push(Object.assign({}, a, {tipo: 'setor'})); });
+  P.cidades[c] = out;
+}
+// Crítico (regra aprovada): OS de poda pendente emergencial/urgente, ou NAE de vegetação em ativo dentro da quadra nos
+// últimos 6 meses da Crítica (sem disjuntor e religador) e nenhuma poda executada nela nos últimos 6 meses.
+// O NAE alto do alimentador não pinta a quadra: é só informação no painel.
+function situacao(a) {
+  a.motivo = ''; a.porque = '';
+  const n = a.k.nae;
+  if (a.crit) { a.st = 'critico'; a.porque = 'os'; a.motivo = `${a.crit} OS de poda pendente emergencial/urgente`; }
+  else if (n && !a.exec6m) {
+    a.st = 'critico'; a.porque = 'nae';
+    a.motivo = `${n} NAE de vegetação em ativo desta quadra (${PER6}) e nenhuma poda executada nos últimos 6 meses`;
+  }
+  else a.st = a.pend ? 'pendente' : a.exec6m ? 'executado' : 'sem';
+}
+
+// ---- cada OS e cada NAE na quadra que contém o ponto (contorno da própria quadra, não a soma dos setores) -------------
+// a.k = {exec, pend, crit, lv, h: {AAAA-MM: {n, dec, fec, chi, ci, sem}}}: OS executadas nos 6 meses, pendentes (crit =
+// emergencial/urgente), executadas pela linha viva e, por mês dos últimos 6 da Crítica: NAE (ocorrências de vegetação em
+// ativos da quadra), DEC (h) e FEC que elas somaram ao conjunto elétrico do alimentador (PRODIST Módulo 8: consumidor·hora
+// e consumidores interrompidos divididos pelos consumidores do conjunto; vêm prontos em cada ocorrência do podas.js),
+// CHI (consumidor·hora) e CI (consumidores interrompidos). sem = ocorrências sem conjunto conhecido (fora do DEC e do FEC).
+// Sem P.conjuntos (podas.js gerado sem dados/conjuntos.json) não há DEC nem FEC: a tabela mostra CHI e CI com esses nomes.
+const COM_DEC = !!P.conjuntos;
+// Ocorrência que abriu o disjuntor ou um religador: o defeito (a árvore) pode estar em qualquer ponto do alimentador ou da zona
+// do religador, não na quadra onde o equipamento fica (a do disjuntor é a da subestação). Fica fora da conta da quadra e é
+// contada à parte (zona); o ponto continua no mapa, na camada NAE.
+const ZONA = new Set(['DJ', 'RL']);
+const MESES6 = (P.nae_meses || []).slice(-6);
+const PER6 = MESES6.length ? `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+MESES6[0].slice(5, 7) - 1]} a ` +
+  `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+MESES6[MESES6.length - 1].slice(5, 7) - 1]}/${MESES6[MESES6.length - 1].slice(0, 4)}` : '';
+// prazo da OS (DATA_LIMITE) antes da data da base: vencida
+const vencida = lim => !!lim && lim < P.gerado;
+const BASE = br(P.gerado).slice(0, 5);                  // dia/mês da base de OS, no card
+const MIN_NAE = P.nae_alim_min || 5;                   // com menos ocorrências a taxa por 100 km não diz nada
+// grade de ~550 m: cada ponto só testa as quadras da sua célula (e vizinhas), não as da cidade inteira
+const CEL = 0.005, cel = (x, y) => Math.floor(x / CEL) + ':' + Math.floor(y / CEL);
+function indiceGeo(itens) {
+  const aneis = g => g.type === 'Polygon' ? [g.coordinates] : g.coordinates;           // lista de polígonos [anel externo, buracos...]
+  const lst = itens.filter(a => a.geo).map(a => {
+    const polis = aneis(a.geo); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    polis.forEach(po => po[0].forEach(([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }));
+    return {a, polis, x0, y0, x1, y1, area: (x1 - x0) * (y1 - y0)};
+  });
+  const grade = new Map();
+  lst.forEach(e => { for (let i = Math.floor(e.x0 / CEL); i <= Math.floor(e.x1 / CEL); i++) for (let j = Math.floor(e.y0 / CEL); j <= Math.floor(e.y1 / CEL); j++) {
+    const k = i + ':' + j; if (!grade.has(k)) grade.set(k, []); grade.get(k).push(e); } });
+  lst.grade = grade;
+  return lst;
+}
+function perto(idx, lon, lat) {                        // quadras da célula do ponto e das 8 vizinhas (cobre os ~150 m da busca)
+  const i = Math.floor(lon / CEL), j = Math.floor(lat / CEL), out = new Set();
+  for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) (idx.grade.get((i + di) + ':' + (j + dj)) || []).forEach(e => out.add(e));
+  return out;
+}
+function dentroAnel(x, y, r) {
+  let d = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+  }
+  return d;
+}
+const dentro = (e, x, y) => e.polis.some(po => dentroAnel(x, y, po[0]) && !po.slice(1).some(h => dentroAnel(x, y, h)));
+function distBorda(e, x, y) {                          // graus (≈ metros/111 mil), só para o ponto que caiu fora de toda quadra
+  const k = Math.cos(y * Math.PI / 180); let m = 1e9;
+  e.polis.forEach(po => { const r = po[0]; for (let i = 0; i < r.length - 1; i++) {
+    const ax = r[i][0] * k, ay = r[i][1], bx = r[i + 1][0] * k, by = r[i + 1][1], px = x * k, dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, dx || dy ? ((px - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy) : 0));
+    m = Math.min(m, Math.hypot(px - (ax + t * dx), y - (ay + t * dy))); } });
+  return m;
+}
+function ondeEsta(idx, lat, lon) {                     // a menor quadra que contém o ponto; senão a mais perto, até ~150 m
+  let melhor = null;
+  (idx.grade.get(cel(lon, lat)) || []).forEach(e => { if (lon >= e.x0 && lon <= e.x1 && lat >= e.y0 && lat <= e.y1 && dentro(e, lon, lat) && (!melhor || e.area < melhor.area)) melhor = e; });
+  if (melhor) return melhor.a;
+  const R = 0.0014; let d0 = R;
+  perto(idx, lon, lat).forEach(e => { if (lon >= e.x0 - R && lon <= e.x1 + R && lat >= e.y0 - R && lat <= e.y1 + R) { const d = distBorda(e, lon, lat); if (d < d0) { d0 = d; melhor = e; } } });
+  return melhor && melhor.a;
+}
+function contarPorQuadra(c) {
+  const lista = P.cidades[c], idx = indiceGeo(lista);
+  lista.forEach(a => { a.k = {exec: 0, pend: 0, crit: 0, lv: 0, lvx: 0, venc: 0, nae: 0, pend0: '', cj: new Set(), h: Object.fromEntries(MESES6.map(m => [m, {n: 0, dec: 0, fec: 0, chi: 0, ci: 0, sem: 0, zona: 0}]))}; });
+  (P.pontos && P.pontos[c] || []).forEach(pt => {
+    const a = ondeEsta(idx, pt[0], pt[1]); if (!a) return;
+    // linha viva: só a equipe da OS diz (null = OS sem equipe na base, contada à parte)
+    if (pt[2] === 'executado') { a.k.exec++; if (pt[10] === 1) a.k.lv++; else if (pt[10] == null) a.k.lvx++; }
+    else {
+      a.k.pend++; if (pt[2] === 'critico') a.k.crit++; if (!a.k.pend0 || pt[6] < a.k.pend0) a.k.pend0 = pt[6];   // criação da pendente mais antiga
+      if (vencida(pt[11])) a.k.venc++;
+    }
+  });
+  (P.nae && P.nae[c] || []).forEach(o => {
+    const a = ondeEsta(idx, o[0], o[1]); if (!a) return;
+    const h = a.k.h[String(o[3]).slice(0, 7)]; if (!h) return;
+    if (ZONA.has(o[5])) { h.zona++; return; }
+    // consumidor·hora da Crítica (coluna 13) quando o podas.js traz; senão consumidores × duração
+    h.n++; a.k.nae++; h.ci += o[7] || 0; h.chi += o[13] != null ? o[13] : (o[7] || 0) * (o[8] || 0) / 60;
+    if (o[10] != null) { h.dec += o[10]; h.fec += o[11]; if (o[12]) a.k.cj.add(o[12]); } else h.sem++;
+  });
+  lista.forEach(a => { a.exec6m = a.k.exec; a.pend = a.k.pend; a.crit = a.k.crit; situacao(a); });
+}
+// cada cidade é montada só quando aparece (ou na busca): a primeira tela não espera as outras duas
+const prontas = new Set();
+function preparar(c) { if (prontas.has(c)) return; prontas.add(c); juntar(c); contarPorQuadra(c); }
+
+const mm = P.nae_meses || [];
+$('fonte').textContent = 'Palmas, Araguaína e Gurupi · OS status de ' + br(P.gerado) + (mm.length ? ' · NAE de ' + mesTxt(mm[0]) + ' a ' + mesTxt(mm[mm.length - 1]) : '');
+$('nota').textContent = (Q ? 'Quadras e bairros de Palmas com o contorno do GeoPalmas (Prefeitura); em Araguaína e Gurupi, o bairro dos endereços do IBGE (CNEFE 2022). ' +
+  'Os números de cada um somam os setores censitários do IBGE 2022 que caem nele. ' : 'Quadra = setor censitário do IBGE 2022. ') + 'OS no poste da estrutura; sem ele no mapa, no trafo, na chave ou em outro ativo da OS. ' +
+  `Crítico: OS de poda emergencial/urgente pendente, ou NAE de vegetação em ativo dentro da quadra nos últimos 6 meses da Crítica (${PER6}) e nenhuma poda executada nela nos últimos 6 meses. ` +
+  `NAE alto do alimentador (quinto mais alto por 100 km da cidade, com pelo menos ${MIN_NAE} ocorrências) não pinta a quadra: aparece no painel. NAE só do perímetro urbano. ` +
+  `De perto, cada quadra mostra o card: executadas = OS de poda executadas nos últimos 6 meses (até ${br(P.gerado)}); pendentes = OS pendentes na base de ${br(P.gerado)}; ` +
+  `vencidas = pendentes com o prazo da OS (data limite) antes de ${br(P.gerado)}; linha viva = executadas pela equipe de linha viva da OS (OS sem equipe na base contam à parte, como sem equipe). ` +
+  `NAE, DEC (h) e FEC por mês, dos últimos 6 meses da Crítica (${PER6}): DEC e FEC são quanto as ocorrências de vegetação da quadra somaram ao conjunto elétrico do alimentador ` +
+  '(consumidor·hora e consumidores interrompidos divididos pelos consumidores do conjunto). Desligamento de disjuntor ou religador não entra na conta da quadra: ' +
+  'o defeito pode estar em qualquer ponto do alimentador. Cada OS e NAE conta na quadra que contém o ponto.';
+
+// ---- estado ---------------------------------------------------------------------------------------------
+let cidade = CIDADES[0];
+const ativos = new Set(ORDEM);                          // situações ligadas
+const camadas = {areas: true, os: false, nae: false};   // o que aparece junto no mapa (abre só com as áreas; OS e NAE o usuário liga)
+let sel = null, selPt = null, fundo = 'sat';
+const cache = {}, pcache = {}, ncache = {};
+const mobile = () => matchMedia('(max-width:700px)').matches;
+
+// ---- mapa (sem os botões + e −: roda do mouse, pinça e teclado) ------------------------------------------
+const map = L.map('map', {zoomControl: false, preferCanvas: true, renderer: L.canvas({tolerance: L.Browser.mobile ? 8 : 3}), zoomSnap: 0.25, zoomDelta: 0.5, maxZoom: 21});
+window.__map = map;
+map.attributionControl.setPrefix(false);
+
+// Satélite: Google (Map Tiles API, com a chave de assets/mapa-satelite.js) ou Esri World Imagery.
+const GKEY = (window.ARGOS_SAT && window.ARGOS_SAT.google) || '';
+let falhas = 0, sat = null;
+const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+// Esri: onde não há foto num zoom o servidor responde 404 (blankTile=false) e o quadro vira a foto do nível de cima ampliada
+const Esri = L.TileLayer.extend({
+  getTileUrl: c => `${SAT}${c.z}/${c.y}/${c.x}?blankTile=false`,
+  createTile(c, done) { const t = L.TileLayer.prototype.createTile.call(this, c, done); t._xyz = c; t._k = 0; return t; },
+  _tileOnError(done, t, e) {
+    const c = t._xyz, k = ++t._k;
+    if (!c || k > 6 || c.z - k < 0) return L.TileLayer.prototype._tileOnError.call(this, done, t, e);
+    const f = 2 ** k, n = 256 * f, x = (c.x % f) * 256, y = (c.y % f) * 256;
+    Object.assign(t.style, {width: n + 'px', height: n + 'px', marginLeft: -x + 'px', marginTop: -y + 'px', mixBlendMode: 'normal',
+      clipPath: `inset(${y}px ${n - x - 256}px ${n - y - 256}px ${x}px)`});
+    t.src = `${SAT}${c.z - k}/${c.y >> k}/${c.x >> k}?blankTile=false`;
+  }
+});
+const esri = () => new Esri(SAT + '{z}/{y}/{x}', {maxZoom: 21, maxNativeZoom: 19, attribution: 'Imagem © Esri — Esri, Maxar, Earthstar Geographics'})
+  .on('tileerror', () => { if (++falhas > 3) $('nosat').hidden = false; });
+async function sessaoGoogle() {
+  const K = 'argos-gtiles';
+  try { const s = JSON.parse(localStorage.getItem(K) || 'null'); if (s && s.key === GKEY && s.expiry * 1000 > Date.now() + 36e5) return s.session; } catch (e) {}
+  const r = await fetch('https://tile.googleapis.com/v1/createSession?key=' + encodeURIComponent(GKEY), {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({mapType: 'satellite', language: 'pt-BR', region: 'BR'})});
+  if (!r.ok) throw new Error('sessão ' + r.status);
+  const j = await r.json();
+  try { localStorage.setItem(K, JSON.stringify({key: GKEY, session: j.session, expiry: +j.expiry})); } catch (e) {}
+  return j.session;
+}
+let gSess = null, gCopy = '', gT = 0;
+const LOGO = '<img class="g-logo" src="https://maps.gstatic.com/mapfiles/api-3/images/google_white5.png" alt="Google Maps">';
+function creditoGoogle() {                              // o crédito da Google muda com a área vista (viewport)
+  clearTimeout(gT);
+  gT = setTimeout(async () => {
+    if (!gSess || !sat || !map.hasLayer(sat)) return;
+    const b = map.getBounds(), z = Math.round(map.getZoom());
+    try {
+      const r = await fetch(`https://tile.googleapis.com/tile/v1/viewport?session=${gSess}&key=${encodeURIComponent(GKEY)}&zoom=${z}` +
+        `&north=${b.getNorth().toFixed(5)}&south=${b.getSouth().toFixed(5)}&east=${b.getEast().toFixed(5)}&west=${b.getWest().toFixed(5)}`);
+      const j = await r.json();
+      const novo = LOGO + esc(j.copyright || 'Google');
+      if (novo !== gCopy) { if (gCopy) map.attributionControl.removeAttribution(gCopy); gCopy = novo; map.attributionControl.addAttribution(gCopy); }
+    } catch (e) {}
+  }, 500);
+}
+async function poeSatelite() {
+  if (GKEY) {
+    try {
+      gSess = await sessaoGoogle();
+      sat = L.tileLayer(`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${gSess}&key=${encodeURIComponent(GKEY)}`, {maxZoom: 21, maxNativeZoom: 20})
+        .on('tileerror', () => { if (++falhas > 3) $('nosat').hidden = false; });
+      map.on('moveend', creditoGoogle);
+    } catch (e) { gSess = null; sat = esri(); }
+  } else sat = esri();
+  if (fundo === 'sat') { sat.addTo(map); sat.bringToBack(); creditoGoogle(); }
+}
+poeSatelite();
+
+const selecao = L.layerGroup();
+const naeLay = L.layerGroup();
+
+// ---- quadras --------------------------------------------------------------------------------------------
+function estilo(a, hover) {
+  return {color: '#ffffff', weight: hover ? 2.5 : 1, opacity: hover ? 1 : .85, fillColor: COR[a.st], fillOpacity: Math.min(.9, OPAC[a.st] + (hover ? .2 : 0))};
+}
+function construir(c) {
+  if (cache[c]) return cache[c];
+  preparar(c);
+  const lays = [];
+  P.cidades[c].forEach(a => {
+    if (!a.geo) return;
+    const lay = L.GeoJSON.geometryToLayer({type: 'Feature', properties: {}, geometry: a.geo}, estilo(a, false));
+    if (!lay) return;
+    lay._pa = a;
+    a._c = lay.getBounds().getCenter();
+    lay.on('click', e => { L.DomEvent.stopPropagation(e); escolher(a, c, lay); });
+    lay.on('mouseover', () => { if (!sel || sel.lay !== lay) lay.setStyle(estilo(a, true)); });
+    lay.on('mouseout', () => lay.setStyle(estilo(a, false)));
+    if (!L.Browser.mobile) lay.bindTooltip(`<b>${esc(titulo(a))}</b><small>${esc(ROT[a.st] || a.st)}</small>`, {sticky: true, direction: 'top', className: 'pd-tip', opacity: 1});
+    lay._pz = lay.getBounds().getNorthEast().distanceTo(lay.getBounds().getSouthWest());
+    lays.push(lay);
+  });
+  lays.sort((x, y) => y._pz - x._pz);                  // as maiores por baixo: não tapam o clique nas menores
+  const grupo = L.featureGroup(lays);
+  return (cache[c] = {grupo, lays, bounds: lays.length ? grupo.getBounds() : null});
+}
+function exibir(lay, on) { lay._pv = on; lay.options.interactive = on; lay.setStyle(on ? estilo(lay._pa, false) : {stroke: false, fill: false}); }
+function aplicar(c) { construir(c).lays.forEach(l => exibir(l, ativos.has(l._pa.st in COR ? l._pa.st : 'sem'))); cards(); }
+// nome da quadra/bairro escrito no mapa, de perto (zoom 15+), só nas áreas à mostra
+const rotulos = {}, ZROT = 15;
+function rotulosDe(c) {
+  return rotulos[c] || (rotulos[c] = P.cidades[c].filter(a => a.rot && a.nome).map(a => {
+    const m = L.marker(a.rot, {icon: L.divIcon({className: 'pd-rot' + (a.tipo === 'quadra' ? ' q' : ''), html: `<span>${esc(a.nome)}</span>`, iconSize: [0, 0]}),
+      interactive: false, keyboard: false});
+    m._pa = a; return m;
+  }));
+}
+const nomesLay = L.layerGroup();
+// ---- card dentro da quadra, de perto: nome, linha viva, OS executadas/total e histórico de NAE, DEC e FEC -------------
+const cardsLay = L.layerGroup(), comCard = new Set(), cardM = new Map();   // cardM: área -> {m, chave}, para reaproveitar o card no pan
+const fn = v => !v ? '0' : v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(1).replace('.', ',') : v.toFixed(1).replace('.', ',').replace(/,0$/, '');
+const mes3 = m => ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m.slice(5, 7) - 1];
+// índice (DEC em horas, FEC em interrupções por consumidor): 3 casas; abaixo de 0,001 mostra "<0,001" em vez de zero
+const fi = v => !v ? '0' : v < 0.0005 ? '<0,001' : v >= 10 ? v.toFixed(1).replace('.', ',') : v >= 1 ? v.toFixed(2).replace('.', ',') : v.toFixed(3).replace('.', ',');
+function tabelaHist(a, completo) {
+  const h = a.k.h, ms = MESES6; if (!ms.length) return '';
+  const max = Math.max(1, ...ms.map(m => h[m].n)), nenhum = ms.every(m => !h[m].n);
+  const lin = (rot, f, fmt) => `<tr><th>${rot}</th>` + ms.map(m => { const v = f(h[m]); return `<td class="${v ? '' : 'z'}"${rot === 'NAE' && v ? ` style="background:rgba(138,3,3,${(.35 + .65 * v / max).toFixed(2)});color:#fff"` : ''}>${fmt(v)}</td>`; }).join('') + '</tr>';
+  const bruto = lin('CHI', x => x.chi, fn) + lin('CI', x => x.ci, v => fn(Math.round(v)).replace(/,0$/, ''));
+  return `<table class="qt"><caption>Crítica ${esc(PER6)}${nenhum ? ' · sem NAE aqui' : ''}</caption><thead><tr><th></th>${ms.map(m => `<th>${mes3(m)}</th>`).join('')}</tr></thead><tbody>` +
+    lin('NAE', x => x.n, v => v || '0') + (COM_DEC ? lin('DEC (h)', x => x.dec, fi) + lin('FEC', x => x.fec, fi) + (completo ? bruto : '') : bruto) + '</tbody></table>';
+}
+// o que cada linha da tabela quer dizer, no painel da quadra
+function notaHist(a) {
+  const sem = MESES6.reduce((n, m) => n + a.k.h[m].sem, 0), zona = MESES6.reduce((n, m) => n + a.k.h[m].zona, 0), per = MESES6.length ? `${mes3(MESES6[0])} a ${mes3(MESES6[MESES6.length - 1])}/${MESES6[MESES6.length - 1].slice(0, 4)}` : '';
+  const base = `NAE: ocorrências de vegetação registradas em ativos dentro do contorno, por mês de competência (${per}). `;
+  const fora = zona ? ` ${zona} desligamento${zona === 1 ? '' : 's'} de disjuntor ou religador com o equipamento nesta área ${zona === 1 ? 'ficou' : 'ficaram'} fora da conta: o defeito pode estar em qualquer ponto do alimentador.` : '';
+  if (!COM_DEC) return base + 'CHI = consumidor·hora interrompido; CI = consumidores interrompidos.' + fora;
+  const ref = P.conjuntos.mes ? ` de ${mes3(P.conjuntos.mes)}/${P.conjuntos.mes.slice(0, 4)}` : '';
+  const cj = [...a.k.cj];
+  return base + `DEC (horas) e FEC (interrupções por consumidor): quanto essas ocorrências somaram ao DEC e ao FEC do conjunto elétrico de cada alimentador ` +
+    `(consumidor·hora e consumidores interrompidos divididos pelos consumidores do conjunto, pela Crítica${ref})${cj.length ? '; conjunto ' + cj.join(', ') : ''}. CHI = consumidor·hora interrompido; CI = consumidores interrompidos.` +
+    (sem ? ` ${sem} ocorrência${sem === 1 ? '' : 's'} sem conjunto conhecido ${sem === 1 ? 'ficou' : 'ficaram'} fora do DEC e do FEC.` : '') + fora;
+}
+// executadas (fluxo de 6 meses) e pendentes (estoque na data da base) em números separados: a razão entre os dois não quer dizer nada
+function linhaOS(a) {
+  const k = a.k;
+  return `<div class="qc-l"><span>Executadas 6 meses <b>${nf(k.exec)}</b></span><span>Pendentes em ${BASE} <b>${nf(k.pend)}</b></span>` +
+    (k.venc ? `<span>Vencidas <b>${nf(k.venc)}</b></span>` : '') +
+    `<span>Linha viva <b>${nf(k.lv)}</b>${k.lvx ? ` (${nf(k.lvx)} sem equipe)` : ''}</span></div>`;
+}
+function cardHTML(a, cheio, e) {
+  const nome = a.tipo === 'quadra' && a.nome ? a.nome : titulo(a);
+  // área crítica diz o porquê no próprio card: OS urgente pendente ou NAE aqui sem poda
+  const porque = a.st !== 'critico' ? '' : a.porque === 'os' ? `${nf(a.crit)} OS urgente${a.crit > 1 ? 's' : ''} pendente${a.crit > 1 ? 's' : ''}`
+    : `${nf(a.k.nae)} NAE aqui (${PER6}) e sem poda em 6 meses`;
+  return `<div class="qc" style="--c:${COR[a.st] || COR.sem}${e ? ';--e:' + e.toFixed(2) : ''}"><div class="qc-h"><b>${esc(nome)}</b><em>${esc(ROT[a.st] || '')}</em></div>` +
+    `${porque ? `<p class="qc-m">${esc(porque)}</p>` : ''}${linhaOS(a)}${cheio ? tabelaHist(a) : ''}</div>`;
+}
+function cards() {
+  const velhos = new Map(cardM); cardM.clear(); comCard.clear();
+  if (camadas.areas && map.getZoom() >= 15.5 && cache[cidade]) {
+    const vista = map.getBounds().pad(0.1), lista = [];
+    cache[cidade].lays.forEach(l => {
+      const a = l._pa; if (!a.k || l._pv === false || !vista.intersects(l.getBounds())) return;
+      const b = l.getBounds(), p0 = map.latLngToContainerPoint(b.getSouthWest()), p1 = map.latLngToContainerPoint(b.getNorthEast());
+      const w = Math.abs(p1.x - p0.x), h = Math.abs(p1.y - p0.y);
+      const nivel = w >= 300 && h >= 190 ? 2 : w >= 190 && h >= 95 ? 1 : 0;
+      if (nivel) lista.push({a, l, nivel, w: w * h, e: Math.max(1, Math.min(1.5, 1 + (map.getZoom() - 16.5) * 0.3))});
+    });
+    lista.sort((x, y) => y.w - x.w).slice(0, 70).forEach(({a, l, nivel, e}) => {
+      // o mesmo card (mesmo nível e escala) continua no mapa: só os que mudaram são refeitos
+      const chave = nivel + ':' + e.toFixed(2), v = velhos.get(a);
+      if (v && v.chave === chave) { velhos.delete(a); cardM.set(a, v); comCard.add(a); return; }
+      const m = L.marker(a.rot || l.getBounds().getCenter(), {icon: L.divIcon({className: 'pd-card', html: cardHTML(a, nivel === 2, e), iconSize: [0, 0]}), interactive: false, keyboard: false, zIndexOffset: 500});
+      cardsLay.addLayer(m); cardM.set(a, {m, chave}); comCard.add(a);
+    });
+  }
+  velhos.forEach(v => cardsLay.removeLayer(v.m));
+  nomes();
+}
+function nomes() {
+  const ver = camadas.areas && map.getZoom() >= ZROT;
+  rotulosDe(cidade).forEach(m => { const on = ver && !comCard.has(m._pa) && ativos.has(m._pa.st in COR ? m._pa.st : 'sem');
+    if (on && !nomesLay.hasLayer(m)) nomesLay.addLayer(m); else if (!on && nomesLay.hasLayer(m)) nomesLay.removeLayer(m); });
+}
+map.on('moveend', cards);
+
+// ---- pontos das OS --------------------------------------------------------------------------------------
+function pontos(c) {
+  if (pcache[c]) return pcache[c];
+  const marks = (P.pontos && P.pontos[c] || []).map(pt => {
+    const m = L.circleMarker([pt[0], pt[1]], {radius: 5, color: '#111827', weight: 1, opacity: .9, fillColor: COR[pt[2]], fillOpacity: .95});
+    m._pt = pt;
+    m.on('click', e => { L.DomEvent.stopPropagation(e); escolherPt(pt); });
+    if (!L.Browser.mobile) m.bindTooltip(`<b>${esc(pt[3])}</b><small>${esc(ROTP[pt[2]])} · ${esc(TIPO(pt[8]))} ${esc(pt[7])}</small>`, {direction: 'top', className: 'pd-tip', opacity: 1});
+    return m;
+  });
+  return (pcache[c] = {grupo: L.featureGroup(marks), marks});
+}
+function aplicarPts(c) {
+  const k = pontos(c);
+  k.marks.forEach(m => { const on = ativos.has(m._pt[2]); if (on && !k.grupo.hasLayer(m)) k.grupo.addLayer(m); else if (!on && k.grupo.hasLayer(m)) k.grupo.removeLayer(m); });
+}
+
+// ---- NAE (vermelho-sangue) ------------------------------------------------------------------------------
+function naeMarca(o, destaque) {
+  const m = L.circleMarker([o[0], o[1]], destaque ? {radius: 8, color: '#ffffff', weight: 3, fillColor: SANGUE, fillOpacity: 1}
+    : {radius: 5.5, color: '#ffffff', weight: 1.2, fillColor: SANGUE, fillOpacity: 1});
+  m.bindTooltip(`<b>NAE · ${esc(dataNae(o[3]))}</b><small>${esc(abr(o[5]))} ${esc(o[4])} · ${esc(o[2])} ${esc(o[9])}</small>` +
+    (ZONA.has(o[5]) ? `<small>Local do defeito desconhecido: desligou ${o[5] === 'DJ' ? 'o alimentador inteiro' : 'a zona do religador'}</small>` : '') +
+    `<small>${esc(nf(o[7]))} consumidor${o[7] === 1 ? '' : 'es'} · ${esc(nf(o[8]))} min</small><small>${esc(o[6])}</small>`, {direction: 'top', className: 'pd-tip', opacity: 1});
+  m.on('click', e => { L.DomEvent.stopPropagation(e); escolherNae(o); });
+  return m;
+}
+const naeTodos = c => ncache[c] || (ncache[c] = L.featureGroup((P.nae && P.nae[c] || []).map(o => naeMarca(o, false))));
+function mostraNae(als) {                               // os NAE dos alimentadores da área/OS crítica, destacados
+  naeLay.clearLayers();
+  const set = new Set(als), lst = (P.nae && P.nae[cidade] || []).filter(o => set.has(o[2]));
+  lst.forEach(o => naeLay.addLayer(naeMarca(o, true)));
+  return lst;
+}
+function naeSec(als, lst) {
+  const per = mm.length ? ` (${mesTxt(mm[0])} a ${mesTxt(mm[mm.length - 1])})` : '';
+  if (!als.length) return '';
+  if (!lst.length) return `<div><h3>NAE${esc(per)}</h3><p class="pd-peq">Nenhum NAE no perímetro urbano em ${esc(als.join(', '))}.</p></div>`;
+  const por = new Map();
+  lst.forEach(o => { const k = abr(o[5]) + ' ' + o[4]; const v = por.get(k) || {n: 0, al: o[2], t: o[9], ult: '', tipo: o[5]}; v.n++; if (o[3] > v.ult) v.ult = o[3]; por.set(k, v); });
+  // disjuntor e religador vão para o fim, marcados: o defeito não está no ponto do equipamento
+  const top = [...por.entries()].sort((x, y) => ZONA.has(x[1].tipo) - ZONA.has(y[1].tipo) || y[1].n - x[1].n || (y[1].ult > x[1].ult ? 1 : -1)).slice(0, 12);
+  const zona = v => ZONA.has(v.tipo) ? `<span>Local do defeito desconhecido: desligou ${v.tipo === 'DJ' ? 'o alimentador inteiro' : 'a zona do religador'}. Não entra na conta da quadra.</span>` : '';
+  return `<div><h3 class="pd-nae-t"><i></i>NAE${esc(per)}</h3>` +
+    `<p class="pd-peq" style="margin:0 0 var(--s2)">${esc(nf(lst.length))} em ${esc(nf(por.size))} ativo${por.size === 1 ? '' : 's'} de ${esc(als.join(', '))}</p>` +
+    `<ul class="pd-os">${top.map(([k, v]) => `<li class="nae${ZONA.has(v.tipo) ? ' zona' : ''}"><b>${esc(k)}</b><span>${esc(nf(v.n))} NAE · ${esc(v.al)} ${esc(v.t)} · última em ${esc(dataNae(v.ult))}</span>${zona(v)}</li>`).join('')}</ul>` +
+    (por.size > top.length ? `<p class="pd-peq">e mais ${esc(nf(por.size - top.length))} ativos.</p>` : '') + '</div>';
+}
+// abrir o local no Google: Street View (panorama mais recente perto do ponto), Google Earth e Maps em satélite
+const IC = {sv: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M9.5 21v-6.5H8V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4.5h-1.5V21"/></svg>',
+  ge: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  gm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>'};
+function links(lat, lon) {
+  const ll = lat.toFixed(6) + ',' + lon.toFixed(6);
+  const a = (h, ic, t) => `<a href="${h}" target="_blank" rel="noopener" title="${t} (abre em outra aba)">${ic}${t}</a>`;
+  return '<div class="pd-links">' +
+    a('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + ll, IC.sv, 'Street View') +
+    a(`https://earth.google.com/web/@${ll},600a,250d,35y,0h,45t,0r`, IC.ge, 'Google Earth') +
+    a(`https://www.google.com/maps/@${ll},120m/data=!3m1!1e3`, IC.gm, 'Maps satélite') + '</div>';
+}
+const comNae = (html, sec) => sec ? html.replace(/<\/div>$/, sec + '</div>') : html;
+
+// ---- desenho (ordem: quadras, OS, NAE, seleção) ---------------------------------------------------------
+function mostrar(c, ajustar) {
+  [cache, pcache].forEach(x => { if (x[cidade]) x[cidade].grupo.remove(); });
+  if (ncache[cidade]) ncache[cidade].remove();
+  naeLay.remove(); selecao.remove();
+  cidade = c;
+  const k = construir(c);
+  aplicar(c);
+  if (camadas.areas) k.grupo.addTo(map);
+  if (camadas.os) { aplicarPts(c); pontos(c).grupo.addTo(map); }
+  if (camadas.nae) naeTodos(c).addTo(map);
+  naeLay.addTo(map); selecao.addTo(map);
+  nomesLay.clearLayers(); nomesLay.addTo(map); cardsLay.clearLayers(); cardM.clear(); cardsLay.addTo(map); cards();
+  if (ajustar) enquadrar(c);
+}
+function enquadrar(c) {                                 // enquadra a mancha urbana: as OS sem os 2% mais afastados de
+  const pts = (P.pontos && P.pontos[c] || []);        // cada lado (distritos longe da sede deixariam a cidade pequena)
+  let b = null;
+  if (pts.length > 20) {
+    const q = (i, f) => { const v = pts.map(x => x[i]).sort((u, w) => u - w); return v[Math.min(v.length - 1, Math.floor(v.length * f))]; };
+    b = L.latLngBounds([q(0, .02), q(1, .02)], [q(0, .98), q(1, .98)]);
+  } else b = construir(c).bounds;
+  if (b) map.fitBounds(b, {paddingTopLeft: [!mobile() && !drop.hidden ? 392 : 24, 24], paddingBottomRight: [24, 24]});   // com a lista do olho aberta, enquadra só a parte livre
+}
+
+// ---- cidades --------------------------------------------------------------------------------------------
+function botoesCidade() {
+  $('cids').innerHTML = CIDADES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cidade}">${esc(c)}</button>`).join('');
+}
+$('cids').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  if (b.dataset.c !== cidade) fechar();
+  mostrar(b.dataset.c, true); botoesCidade(); opcoes(); legenda();
+});
+
+// ---- olho: camadas, situação e fundo --------------------------------------------------------------------
+function contagem(c) {
+  preparar(c);
+  const n = {executado: 0, pendente: 0, critico: 0, sem: 0}, o = {executado: 0, pendente: 0, critico: 0};
+  P.cidades[c].forEach(a => { n[a.st in n ? a.st : 'sem']++; });
+  (P.pontos && P.pontos[c] || []).forEach(pt => { o[pt[2]]++; });
+  return {n, o};
+}
+function opcoes() {
+  const {n, o} = contagem(cidade);
+  const tot = x => Object.values(x).reduce((s, v) => s + v, 0);
+  const cam = [['areas', 'Áreas', nf(P.cidades[cidade].length) + (Q ? ' quadras e bairros' : ' quadras'), '<i style="--c:#22c55e"></i>'],
+    ['os', 'OS de poda', nf(tot(o)), '<i class="pt" style="--c:#facc15"></i>'],
+    ['nae', 'NAE', nf((P.nae && P.nae[cidade] || []).length), `<i class="pt" style="--c:${SANGUE}"></i>`]];
+  $('cam').innerHTML = cam.map(([k, t, c, ic]) => `<button type="button" class="pd-op" data-k="${k}" aria-pressed="${camadas[k]}">${ic}<span class="n">${t}</span><span class="c">${c}</span>${OLHO}</button>`).join('');
+  $('sit').innerHTML = ORDEM.map(st => `<button type="button" class="pd-op" data-st="${st}" aria-pressed="${ativos.has(st)}"><i style="--c:${COR[st]}"></i>` +
+    `<span class="n">${ROT[st]}</span><span class="c">${nf(n[st])}${st in o ? ' · ' + nf(o[st]) + ' OS' : ''}</span>${OLHO}</button>`).join('');
+}
+$('cam').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const k = b.dataset.k; camadas[k] = !camadas[k];
+  if (k === 'areas' && !camadas.areas && sel) fechar();
+  if (k === 'os' && !camadas.os && selPt) fechar();
+  mostrar(cidade, false); opcoes(); legenda();
+});
+$('sit').addEventListener('click', e => {
+  const b = e.target.closest('button[data-st]'); if (!b) return;
+  const st = b.dataset.st;
+  if (ativos.has(st)) { ativos.delete(st); if ((sel && sel.a.st === st) || (selPt && selPt[2] === st)) fechar(); } else ativos.add(st);
+  aplicar(cidade); aplicarPts(cidade); opcoes(); legenda();
+});
+$('fundo').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]'); if (!b || !sat) return;
+  fundo = b.dataset.f;
+  if (fundo === 'sat') { sat.addTo(map); sat.bringToBack(); creditoGoogle(); }
+  else { sat.remove(); $('nosat').hidden = true; if (gCopy) { map.attributionControl.removeAttribution(gCopy); gCopy = ''; } }
+  $('fundo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+function legenda() {
+  const l = [];
+  if (camadas.areas) ORDEM.filter(st => ativos.has(st)).forEach(st => l.push(`<div><i style="--c:${COR[st]}"></i>${ROT[st]}${LEGX[st] ? `<small>${LEGX[st]}</small>` : ''}</div>`));
+  const pts = [];
+  if (camadas.os) pts.push('<div><i class="pt" style="--c:#9ca3af"></i>OS de poda</div>');
+  if (camadas.nae) pts.push(`<div><i class="pt" style="--c:${SANGUE}"></i>NAE</div>`);
+  if (l.length && pts.length) l.push('<hr>');
+  $('leg').innerHTML = l.concat(pts).join('');
+  $('leg').hidden = !l.length && !pts.length;
+}
+const drop = $('drop'), olho = $('olho');
+function abreOlho(sim) {
+  drop.hidden = !sim; olho.setAttribute('aria-expanded', String(sim));
+  if (sim && !mobile()) setTimeout(() => $('q').focus(), 0);
+}
+olho.addEventListener('click', e => { e.stopPropagation(); abreOlho(drop.hidden); });
+// fora do olho e da lista, fecha (composedPath: o botão clicado pode ter sido redesenhado pelo próprio clique)
+document.addEventListener('click', e => { if (!drop.hidden && !e.composedPath().some(n => n === drop || n === olho)) abreOlho(false); });
+[drop, $('cids'), olho, $('tc'), $('leg'), $('painel')].forEach(el => { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); });
+
+// ---- painel (dentro do mapa) ----------------------------------------------------------------------------
+const painel = $('painel');
+function abrePainel(html) { painel.innerHTML = html; painel.hidden = false; painel.scrollTop = 0; document.body.classList.add('pd-aberto'); }
+function dias(ult) {                                   // contado de hoje (a base é de P.gerado; a poda pode ter sido depois dela)
+  const hoje = new Date(), d = Math.round((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - Date.parse(ult)) / 864e5);
+  return isNaN(d) ? '' : d <= 0 ? 'hoje' : d === 1 ? 'há 1 dia' : `há ${nf(d)} dias`;
+}
+// alimentadores da área com NAE alto na cidade: só com pelo menos MIN_NAE ocorrências no período do ranking
+function altos(a, c) {
+  const info = P.nae_alim && P.nae_alim[c] || {};
+  return (a.nae_alto || []).filter(x => info[x] && info[x][0] >= MIN_NAE);
+}
+function detalhe(a, c) {
+  const info = P.nae_alim && P.nae_alim[c] || {}, alto = new Set(altos(a, c));
+  const corte = P.corte_nae100km && P.corte_nae100km[c], rm = P.nae_alim_meses || [];
+  const perR = rm.length ? `${mesTxt(rm[0])} a ${mesTxt(rm[rm.length - 1])}` : '';
+  const frase = x => { const [n, km] = info[x]; return `${x} está entre os de maior NAE por 100 km de ${c}: ${nf(n)} NAE em ${km.toLocaleString('pt-BR')} km` +
+    ` (${(n * 100 / km).toLocaleString('pt-BR', {maximumFractionDigits: 1})} por 100 km${perR ? ', ' + perR : ''}).`; };
+  const als = (a.als || []).length
+    ? `<ul class="pd-als">${a.als.map(x => `<li class="${alto.has(x) ? 'alto' : ''}">${esc(x)}${alto.has(x) ? '<em>NAE alto</em>' : ''}</li>`).join('')}</ul>` +
+      [...alto].map(x => `<p class="pd-peq">${esc(frase(x))}</p>`).join('') +
+      (alto.size && corte != null ? `<p class="pd-peq">Corte de ${esc(c)}: ${esc(nf(corte))} NAE por 100 km, com pelo menos ${esc(nf(MIN_NAE))} ocorrências. Informação do alimentador inteiro: não pinta a quadra.</p>` : '')
+    : '<p class="pd-peq">Nenhum alimentador ligado a esta área.</p>';
+  const os = (a.os || []).map(o => {
+    const [num, sit, crit, cri, exe, lim] = o;
+    return `<li class="${/^exec/i.test(sit || '') ? 'ex' : 'pe'}"><b>${esc(num)}</b><span>${esc(cap(sit))} · ${esc((crit || '—').toString().toLowerCase())}</span>` +
+      `<span>Criada em ${esc(br(cri) || '—')}${exe ? ' · executada em ' + esc(br(exe)) : ''}${lim ? ' · prazo ' + esc(br(lim)) + (vencida(lim) ? ' (vencida)' : '') : ''}</span></li>`;
+  }).join('');
+  const pendL = (a.os || []).filter(o => !/^exec/i.test(o[1] || '')).length;   // a base traz só as 12 OS mais novas de cada setor
+  const desde = new Date(Date.parse(P.gerado) - (P.janela_dias || 182) * 864e5).toISOString().slice(0, 10);   // início da janela de 6 meses
+  const falta = a.pend > pendL ? `<p class="pd-peq">Na lista, ${esc(nf(pendL))} das ${esc(nf(a.pend))} pendentes: a base traz só as 12 OS mais recentes de cada setor.</p>` : '';
+  return `<div class="pd-det"><button type="button" class="pd-x" aria-label="Fechar">${X}</button>` +
+    `<div><h2 id="pd-tit" tabindex="-1">${esc(titulo(a))}</h2><p class="pd-tipo">${esc(TIPOA[a.tipo] || 'Quadra')} · ${a.cod ? esc(a.cod) + ' · ' : ''}${a.setores && a.tipo !== 'setor' ? esc(nf(a.setores.length)) + (a.setores.length === 1 ? ' setor' : ' setores') + ' IBGE' : esc(a.id)} · ${esc(c)}</p></div>` +
+    `<div class="pd-sit" style="--c:${COR[a.st] || COR.sem}"><b>${esc(ROT[a.st] || a.st)}</b>${a.motivo ? `<span>${esc(a.motivo)}</span>` : ''}</div>` +
+    (a._c ? links(a._c.lat, a._c.lng) : '') +
+    `<dl class="pd-kp">` +
+    `<div><dt>Última poda</dt><dd>${a.ult ? esc(br(a.ult)) : 'Nenhuma'}${a.ult ? `<small>${esc(dias(a.ult))}</small>` : ''}</dd></div>` +
+    `<div><dt>Executadas em 6 meses</dt><dd>${esc(nf(a.exec6m || 0))}<small>${esc(nf(a.k ? a.k.lv : 0))} pela linha viva` +
+      `${a.k && a.k.lvx ? ' · ' + esc(nf(a.k.lvx)) + ' sem equipe na base' : ''} · desde ${esc(br(desde))}</small></dd></div>` +
+    `<div><dt>Pendentes em ${esc(br(P.gerado))}</dt><dd>${esc(nf(a.pend || 0))}<small>${a.crit ? esc(nf(a.crit)) + ' emergencial/urgente · ' : ''}` +
+      `${a.k && a.k.venc ? esc(nf(a.k.venc)) + (a.k.venc === 1 ? ' vencida' : ' vencidas') + ' · ' : ''}` +
+      `${a.k && a.k.pend0 ? 'a mais antiga criada ' + esc(dias(a.k.pend0)) : 'nenhuma'}</small></dd></div>` +
+    `<div><dt>OS no histórico</dt><dd>${esc(nf(a.total || 0))}<small>todas as OS de poda da base</small></dd></div></dl>` +
+    `<p class="pd-peq" style="margin:0">OS status de ${esc(br(P.gerado))}: executadas de ${esc(br(desde))} a ${esc(br(P.gerado))}; pendentes como estavam em ${esc(br(P.gerado))}.</p>` +
+    (a.k ? `<div class="pd-hist"><h3>NAE, DEC e FEC · Crítica de ${esc(PER6)}</h3><p class="pd-peq" style="margin:0 0 var(--s1)">A Crítica da base vai até ${esc(MESES6.length ? mesTxt(MESES6[MESES6.length - 1]) : '—')}. Conta os ativos dentro do contorno, sem disjuntor e religador.</p>` +
+      `${tabelaHist(a, true)}<p class="pd-peq">${notaHist(a)}</p></div>` : '') +
+    `<div><h3>Alimentadores</h3>${als}</div>` +
+    `<div><h3>OS recentes</h3>${os ? `<ul class="pd-os">${os}</ul>` : '<p class="pd-peq">Nenhuma OS de poda.</p>'}${falta}</div></div>`;
+}
+function marcar(a, lay) {
+  selecao.clearLayers();
+  const g = {type: 'Feature', properties: {}, geometry: a.geo};
+  [{color: '#ffffff', weight: 6, opacity: .95}, {color: '#111827', weight: 2.5, opacity: 1}].forEach(o =>
+    selecao.addLayer(L.GeoJSON.geometryToLayer(g, Object.assign({interactive: false, fill: false}, o))));
+  lay.setStyle(estilo(a, false));
+}
+function escolher(a, c, lay, foco) {
+  if (sel && sel.lay !== lay) sel.lay.setStyle(estilo(sel.a, false));
+  selPt = null; sel = {a, c, lay};
+  marcar(a, lay);
+  const al2 = altos(a, c), alsN = a.st === 'critico' ? (al2.length ? al2 : (a.als || [])) : [];
+  abrePainel(comNae(detalhe(a, c), alsN.length ? naeSec(alsN, mostraNae(alsN)) : ''));
+  if (!alsN.length) naeLay.clearLayers();
+  if (foco) { const h = $('pd-tit'); if (h) h.focus({preventScroll: true}); }
+}
+function escolherPt(pt, foco) {
+  if (sel) { sel.lay.setStyle(estilo(sel.a, false)); sel = null; }
+  selPt = pt;
+  selecao.clearLayers();
+  selecao.addLayer(L.circleMarker([pt[0], pt[1]], {radius: 10, color: '#ffffff', weight: 3, fill: false, interactive: false}));
+  const exec = pt[4] === 'EXECUTADA';
+  let html = `<div class="pd-det"><button type="button" class="pd-x" aria-label="Fechar">${X}</button>` +
+    `<div><h2 id="pd-tit" tabindex="-1">${esc(pt[3])}</h2><p class="pd-tipo">OS de poda · ${esc(cidade)}</p></div>` +
+    `<div class="pd-sit" style="--c:${COR[pt[2]]}"><b>${esc(ROTP[pt[2]])}</b><span>${esc(cap(pt[4]))} · ${esc((pt[5] || '—').toLowerCase())}</span></div>` +
+    `<dl class="pd-kp"><div><dt>${exec ? 'Executada em' : 'Criada em'}</dt><dd>${esc(br(pt[6]) || '—')}${exec ? `<small>${esc(dias(pt[6]))}</small>` : ''}</dd></div>` +
+    `<div><dt>Ativo</dt><dd>${esc(pt[7])}<small>${esc(TIPO(pt[8]))}</small></dd></div>` +
+    `<div><dt>Alimentador</dt><dd>${esc(pt[9] || '—')}</dd></div></dl>${links(pt[0], pt[1])}</div>`;
+  if (pt[2] === 'critico' && pt[9]) html = comNae(html, naeSec([pt[9]], mostraNae([pt[9]]))); else naeLay.clearLayers();
+  abrePainel(html);
+  if (foco) { const h = $('pd-tit'); if (h) h.focus({preventScroll: true}); }
+}
+function escolherNae(o) {
+  if (sel) { sel.lay.setStyle(estilo(sel.a, false)); sel = null; }
+  selPt = null;
+  selecao.clearLayers();
+  selecao.addLayer(L.circleMarker([o[0], o[1]], {radius: 11, color: '#ffffff', weight: 3, fill: false, interactive: false}));
+  abrePainel(`<div class="pd-det"><button type="button" class="pd-x" aria-label="Fechar">${X}</button>` +
+    `<div><h2 id="pd-tit" tabindex="-1">${esc(abr(o[5]))} ${esc(o[4])}</h2><p class="pd-tipo">NAE · ${esc(o[5])} · ${esc(cidade)}</p></div>` +
+    `<div class="pd-sit" style="--c:${SANGUE}"><b>${esc(dataNae(o[3]))}</b><span>${esc(o[6])}</span>` +
+    (ZONA.has(o[5]) ? `<span>Desligamento do ${o[5] === 'DJ' ? 'alimentador' : 'trecho do religador'}, local do defeito desconhecido: não entra na conta da quadra.</span>` : '') + '</div>' +
+    `<dl class="pd-kp"><div><dt>Alimentador</dt><dd>${esc(o[2])}<small>${esc(o[9])}</small></dd></div>` +
+    `<div><dt>Consumidores</dt><dd>${esc(nf(o[7]))}<small>${esc(nf(o[8]))} min</small></dd></div></dl>${links(o[0], o[1])}</div>`);
+}
+function fechar() {
+  if (sel) sel.lay.setStyle(estilo(sel.a, false));
+  sel = null; selPt = null; selecao.clearLayers(); naeLay.clearLayers();
+  painel.hidden = true; painel.innerHTML = ''; document.body.classList.remove('pd-aberto');
+}
+painel.addEventListener('click', e => { if (e.target.closest('.pd-x')) fechar(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!drop.hidden) { abreOlho(false); olho.focus(); } else if (sel || selPt) fechar();
+});
+
+// ---- busca: quadra, OS ou ativo -------------------------------------------------------------------------
+const q = $('q'), res = $('res');
+let achados = [], marc = -1;
+function achar(txt) {
+  const n = sem(txt).trim(); if (!n) return [];
+  const out = [];
+  CIDADES.forEach(preparar);
+  CIDADES.forEach((c, ci) => {
+    const ids = /^\d{6,}$/.test(n);                       // código IBGE do setor só com 6+ dígitos (senão "405" acha tudo)
+    P.cidades[c].forEach(a => { const i = sem([titulo(a), a.id, a.cod, ...(a.apelidos || []), ...(ids ? a.setores || [] : [])].filter(Boolean).join(' ')).indexOf(n); if (i >= 0) out.push({k: 'a', c, a, o: (i === 0 ? 0 : 1) + (c === cidade ? 0 : 2 + ci)}); });
+    (P.pontos && P.pontos[c] || []).forEach(pt => {
+      if (sem(pt[3]).includes(n)) out.push({k: 'o', c, pt, o: 4 + (c === cidade ? 0 : 2)});
+      else if (n.length >= 4 && sem(pt[7]).startsWith(n)) out.push({k: 'p', c, pt, o: 5 + (c === cidade ? 0 : 2)});
+    });
+  });
+  out.sort((x, y) => x.o - y.o);
+  return out.slice(0, 10);
+}
+function lista() {
+  achados = achar(q.value); marc = -1;
+  const vazio = !q.value.trim();
+  $('opcoes').hidden = !vazio; res.hidden = vazio;
+  if (vazio) return;
+  res.innerHTML = achados.length ? achados.map((r, i) => `<li role="option" id="op${i}" data-i="${i}" aria-selected="false">` +
+    (r.k === 'a' ? `<b>${esc(titulo(r.a))}</b><small>${esc(r.c)} · ${esc((TIPOA[r.a.tipo] || 'quadra').toLowerCase())} · ${esc(ROT[r.a.st] || r.a.st)}</small>`
+      : `<b>${esc(r.k === 'o' ? r.pt[3] : TIPO(r.pt[8]) + ' ' + r.pt[7])}</b><small>${esc(r.c)} · ${r.k === 'o' ? esc(TIPO(r.pt[8]) + ' ' + r.pt[7]) : 'OS ' + esc(r.pt[3])} · ${esc(ROTP[r.pt[2]])}</small>`) +
+    '</li>').join('') : '<li class="nada" role="option" aria-disabled="true">Nada encontrado.</li>';
+}
+function marca(i) {
+  marc = i;
+  res.querySelectorAll('[role=option]').forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+  if (i >= 0) { const li = $('op' + i); if (li) li.scrollIntoView({block: 'nearest'}); }
+}
+function irPara(r) {
+  abreOlho(false);
+  if (r.c !== cidade) { fechar(); mostrar(r.c, false); botoesCidade(); opcoes(); legenda(); }
+  if (r.k === 'a') {
+    if (!camadas.areas) { camadas.areas = true; mostrar(cidade, false); opcoes(); legenda(); }
+    if (!ativos.has(r.a.st)) { ativos.add(r.a.st); aplicar(r.c); aplicarPts(r.c); opcoes(); legenda(); }
+    const lay = construir(r.c).lays.find(l => l._pa === r.a); if (!lay) return;
+    escolher(r.a, r.c, lay, true);
+    map.fitBounds(lay.getBounds(), {maxZoom: 18, paddingTopLeft: [24, 72], paddingBottomRight: [mobile() ? 24 : 390, mobile() ? Math.round(map.getSize().y * .5) : 24]});
+  } else {
+    if (!camadas.os) { camadas.os = true; mostrar(cidade, false); opcoes(); legenda(); }
+    if (!ativos.has(r.pt[2])) { ativos.add(r.pt[2]); aplicar(r.c); aplicarPts(r.c); opcoes(); legenda(); }
+    escolherPt(r.pt, true);
+    map.setView([r.pt[0], r.pt[1]], Math.max(map.getZoom(), 18));
+  }
+}
+q.addEventListener('input', lista);
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' && !res.hidden) { e.preventDefault(); marca(Math.min(achados.length - 1, marc + 1)); }
+  else if (e.key === 'ArrowUp' && !res.hidden) { e.preventDefault(); marca(Math.max(0, marc - 1)); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (achados.length) irPara(achados[marc >= 0 ? marc : 0]); }
+});
+res.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); irPara(achados[+li.dataset.i]); });
+
+// ---- tela cheia -----------------------------------------------------------------------------------------
+const box = $('box'), tc = $('tc');
+const nativa = !!(box.requestFullscreen || box.webkitRequestFullscreen);
+const emTela = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || document.body.classList.contains('tela-cheia');
+function ajustaTc() {
+  const on = emTela();
+  tc.setAttribute('aria-pressed', String(on)); tc.setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Tela cheia'); tc.title = tc.getAttribute('aria-label');
+  setTimeout(() => map.invalidateSize(), 60);
+}
+tc.addEventListener('click', () => {
+  if (emTela()) {
+    if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+    document.body.classList.remove('tela-cheia'); ajustaTc();
+  } else if (nativa) {
+    const p = (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+    if (p && p.catch) p.catch(() => { document.body.classList.add('tela-cheia'); ajustaTc(); });
+  } else { document.body.classList.add('tela-cheia'); ajustaTc(); }
+});
+document.addEventListener('fullscreenchange', ajustaTc);
+document.addEventListener('webkitfullscreenchange', ajustaTc);
+
+// ---- início ---------------------------------------------------------------------------------------------
+botoesCidade(); legenda();
+if (!mobile()) { drop.hidden = false; olho.setAttribute('aria-expanded', 'true'); }   // no computador a lista do olho já abre (no celular cobriria o mapa)
+// abertura em três tarefas curtas em vez de uma longa: primeiro o mapa e o satélite, depois as contas da cidade, depois as quadras
+enquadrar(cidade);
+const depois = f => setTimeout(f, 0);
+depois(() => { preparar(cidade); opcoes(); depois(() => { mostrar(cidade, false); pronto(); }); });
+function pronto() {
+// as outras cidades se montam (contas e camadas, fora do mapa) quando o navegador estiver livre, uma por vez: a troca fica imediata
+const ocioso = window.requestIdleCallback || (f => setTimeout(f, 200));
+CIDADES.forEach(c => { ocioso(() => preparar(c), {timeout: 4000}); ocioso(() => construir(c), {timeout: 5000}); });
+window.__podas = {preparar: () => CIDADES.forEach(preparar),estado: () => ({cidade, ativos: [...ativos], sel: sel && sel.a.id, selPt: selPt && selPt[3], fundo, google: !!gSess}),
+  camada: id => (cache[cidade] ? cache[cidade].lays.find(l => l._pa.id === id || (l._pa.setores || []).includes(id)) : null),
+  visivel: id => { const l = window.__podas.camada(id); return !!l && l._pv !== false && map.hasLayer(l); },
+  pontos: () => map.hasLayer(pontos(cidade).grupo) ? pontos(cidade).grupo.getLayers().length : 0, nae: () => naeLay.getLayers().length,
+  naeTodos: () => map.hasLayer(naeTodos(cidade)) ? naeTodos(cidade).getLayers().length : 0, camadas: () => ({...camadas})};
+}
+})();
+</script>
+<script src="../assets/menu.js"></script>
+</body></html>
