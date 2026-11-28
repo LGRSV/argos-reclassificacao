@@ -9,10 +9,14 @@
 // Ativo (ou Enter) busca no índice dados/ativos/<fatia>.json (gerados por scripts/gera_trechos.py), que diz o alimentador
 // e o trecho. OS: com número/ano (ex.: 002507/2026, com ou sem a equipe na frente) aparece "Buscar a OS…", que procura em
 // dados/os/<fatia>.json. UC (número com ou sem "UC" na frente): dados/uc/<fatia>.json, das interrupções individuais da
-// Crítica, diz o transformador, o alimentador e o trecho (só UC que já teve interrupção individual). Cada resultado abre a
-// página do alimentador ou mostra o alimentador no mapa.
-// Fechada, só o olho do ARGOS aparece; tocar nele abre o campo. A lista e o resultado abrem presos ao olho (não empurram
-// o mapa); fecham com Esc ou clicando fora. "/" abre a busca.
+// Crítica, diz o transformador, o alimentador e o trecho (só UC que já teve interrupção individual). Cada resultado vai
+// ao ponto no mapa (o satélite: ARGOS_SATMAP.ponto) ou dá zoom na rede do alimentador.
+// Pedido do usuário ("pode retirar a opção de selecionar o alimentador agora que vai ficar tudo plotado no mapa"): nada
+// aqui abre mais o mapa do alimentador; escolher um alimentador só dá zoom na rede dele, e a lista dos alimentadores do
+// município aberto saiu (com um município aberto, o campo vazio mostra os municípios do polo e os de mais NAE).
+// Fechada, só o olho do ARGOS aparece (com o satélite, dentro do mapa: mapa-sat-to.js põe o formulário lá); tocar nele
+// abre o campo. A lista e o resultado abrem presos ao olho (não empurram o mapa); fecham com Esc ou clicando fora. "/"
+// abre a busca.
 (function () {
   const form = document.getElementById('ativo');
   if (!form) return;
@@ -84,7 +88,8 @@
     al: '<path d="M2.5 17.5 7 9l4 6.5 4.5-10 6 12"/><circle cx="7" cy="9" r="1.3"/><circle cx="15.5" cy="5.5" r="1.3"/>',
     ativo: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
     os: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/>',
-    uc: '<path d="M4 20V10.5L12 4l8 6.5V20z"/><path d="M12 9.5 10 13.5h4l-2 4"/>'
+    uc: '<path d="M4 20V10.5L12 4l8 6.5V20z"/><path d="M12 9.5 10 13.5h4l-2 4"/>',
+    gis: '<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.6"/>'
   };
   const realce = (txt, n) => {                    // destaca o que se digitou (sem acento e sem caixa)
     const s = semAcento(txt), i = n ? s.indexOf(n) : -1;
@@ -96,18 +101,12 @@
     polo: (p, n) => ({ s: { polo: p.nome }, tipo: 'polo', t: 'POLO ' + realce(p.nome, n) /* "POLO" na frente: o polo não se confunde com o município de mesmo nome (pedido do usuário) */, c: `Regional ${esc(p.reg)} · ${plural(p.muns.length, 'município', 'municípios')}`, nae: valor(p) }),
     mun: (m, n) => ({ s: { cod: m.cod }, tipo: 'mun', t: realce(m.nome, n), c: `Polo ${esc(m.polo)} · ${esc(m.reg)} · ${plural(m.als.length, 'alimentador', 'alimentadores')}`, nae: valor(m) }),
     al: (a, n, k) => ({ s: { al: a.cod }, tipo: 'al', t: realce(a.cod, k), c: `${realce(a.se, n)} · ${plural(a.muns.length, 'município', 'municípios')} · ${kmTxt(a.m)}`, nae: valor(a) }),
-    // alimentador do município aberto (a lista que ficava ao lado do mapa): miniatura da rede, código e NAE (sem km e SE,
-    // pedido do usuário); o que está em foco no mapa fica marcado
-    // número: NAE do alimentador neste município (regra aprovada) quando os dados trazem; sem isso, a do alimentador todo,
-    // dito na linha de baixo (só é a do município quando ele não passa por outro)
-    almun: (a, m, foco) => {
-      const v = vis(), x = mapa() && mapa().alNoMun ? mapa().alNoMun(a.cod, m.cod) : { n: a.n || 0, tot: a.n || 0, todo: true };
-      const quem = v ? (v.dens ? 'no alimentador todo' : v.quem ? v.quem(a.cod, m.cod) : '') : x.todo ? `NAE do alimentador todo (${plural(AL[a.cod] ? AL[a.cod].muns.length : 1, 'município', 'municípios')})` :
-        x.n !== x.tot ? `neste município, de ${nf(x.tot)} no alimentador` : '';
-      return { s: { almun: a.cod }, tipo: 'al', mini: a.cod, foco, t: esc(a.cod), nae: v ? v.al(a.cod, m.cod) : x.n, c: [foco ? 'Em foco no mapa' : '', esc(quem)].filter(Boolean).join(' · ') };
-    },
     ativo: ([c, tipo], k) => ({ s: { ativo: c }, tipo: 'ativo', t: realce(c, k), c: esc(TIPO[tipo] || 'Chave ' + tipo) }),
     os: txt => ({ s: { os: txt }, tipo: 'os', t: `OS ${esc(txt)}`, c: 'buscar nas bases de faixa, inspeção, manutenção e executadas' }),
+    // ativo da base GIS (busca-gis.js): escolher só leva o satélite até ele, com o cartão dos campos do QGIS
+    gis: g => ({ s: { gis: g }, tipo: 'gis', cor: window.ARGOS_GIS ? window.ARGOS_GIS.cor(g.tipo) : '',
+      t: esc(g.tipo === 'UC' ? 'UC ' + g.rot : g.rot) + `<span class="so-tag">${esc(g.tipo)}</span>`,
+      c: [g.sub, g.al].filter(Boolean).map(esc).join(' · ') + (g.como === 'termina' ? ' · termina com o digitado' : '') }),
     uc: (k, hits) => ({ s: { uc: k }, tipo: 'uc', t: `UC ${esc(k)}`,
       c: [trUC(hits[0]), hits[0][0] ? esc(hits[0][0]) : 'sem alimentador na Crítica', esc(hits[0][2])].filter(Boolean).join(' · ') +
         (hits.length > 1 ? ` (e mais ${hits.length - 1})` : '') })
@@ -123,7 +122,7 @@
         sug.push(it.s);
         return `<li class="sug-op so-${it.tipo}${it.foco ? ' foco' : ''}" role="option" id="ativo-sug-${i}" data-i="${i++}">` +
           (it.mini ? `<span class="so-mini" data-al="${esc(it.mini)}" aria-hidden="true"></span>` :
-            `<svg class="so-i" viewBox="0 0 24 24" aria-hidden="true">${ICO[it.tipo]}</svg>`) +
+            `<svg class="so-i" viewBox="0 0 24 24" aria-hidden="true"${it.cor ? ` style="--c:${esc(it.cor)}"` : ''}>${ICO[it.tipo]}</svg>`) +
           `<span class="so-x"><b>${it.t}</b>${it.c ? `<small>${it.c}</small>` : ''}</span>` +
           (it.nae != null ? `<i class="so-n">${vis() ? vis().num(it.nae) : nf(it.nae)}<span class="vh"> ${vis() ? vis().un : 'NAE'}</span></i>` : '') + '</li>';
       }).join('')).join('');
@@ -158,9 +157,11 @@
     const o = res.querySelector(`#ativo-sug-${i}`);
     if (o) { q.setAttribute('aria-activedescendant', o.id); o.scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
     const s = sug[i];
-    if (mapa() && mapa().prepara) mapa().prepara(s && (s.almun || s.al));   // mouse parado no alimentador: a página dele começa a vir
     if (s && s.almun) { previa(null); realceAl(s.almun); }   // alimentador do município aberto: a rede dele acende no mapa
     else { realceAl(null); previa(alvoMapa(s)); }
+    // com o satélite, o alimentador marcado acende lá (o mapa dos municípios está embaixo dele)
+    const S = window.ARGOS_SATMAP;
+    if (S && S.realca && S.estado() === 'on') S.realca(s && (s.al || s.almun) || null);
   };
 
   // ---------- campo vazio: o próximo nível do mapa ----------
@@ -170,8 +171,8 @@
     const nv = nivel(), m = porCod[nv.mun];
     // a visão que pede (Queimadas: ordena) põe os alimentadores do município em ordem do número dela; as outras, por km aqui
     const v = vis(), ordem = v && v.ordena ? (a, b) => v.al(b.cod, m && m.cod) - v.al(a.cod, m && m.cod) || b.m - a.m : (a, b) => b.m - a.m;
-    if (m) mostra([[`Alimentadores de ${m.nome} · ${m.als.length} · município: ${vis() ? vis().txt(valor(m)) : nf(m.nae) + ' NAE'}`, m.als.slice().sort(ordem)
-      .map(a => item.almun({ ...a, se: (AL[a.cod] || {}).se || a.se }, m, a.cod === nv.al))]], '', 'lista-mun');
+    if (m && POL[m.polo]) mostra([[`Municípios do polo ${m.polo}`, POL[m.polo].muns.slice().sort(porNae).map(x => item.mun(x))],
+      [`Alimentadores com mais ${mais()} em ${m.nome}`, m.als.slice().sort(ordem).slice(0, 5).map(a => AL[a.cod] ? item.al(AL[a.cod]) : null).filter(Boolean)]]);
     else if (nv.pol && POL[nv.pol]) mostra([[`Municípios do polo ${nv.pol}`, POL[nv.pol].muns.slice().sort(porNae).map(x => item.mun(x))],
       [`Alimentadores com mais ${mais()} no polo ${nv.pol}`, topAls(x => x.polo === nv.pol)]]);
     else if (nv.reg && REG[nv.reg]) mostra([[`Polos da Regional ${nv.reg}`, polos.filter(p => p.reg === nv.reg).sort(porNae).map(p => item.polo(p))],
@@ -203,6 +204,10 @@
     return fs.map(([a, b]) => a === b ? mesTxt(a) : `${mesTxt(a)} a ${mesTxt(b)}`).join(', ');
   }
   const cache = {};
+  // arquivos de sugestão dos ativos (dados/ativos-pref/<2 primeiros>.json): os de 2 letras são só estes (nomes de cidade e
+  // palavras não pedem arquivo que não existe; o 404 ia para o console a cada busca por nome)
+  const PREF_LETRAS = new Set(['AU', 'CF', 'DJ', 'ET', 'FI', 'GE', 'HM', 'IN', 'PA', 'PR', 'SE', 'SS', 'UC', 'XX']);
+  const pref = k => { const p = k.slice(0, 2); return /^[A-Z]{2}$/.test(p) && !PREF_LETRAS.has(p) ? Promise.resolve(null) : baixa('ativos-pref/' + p); };
   const baixa = f => cache[f] || (cache[f] = fetch(`dados/${f}.json`).then(r => r.ok ? r.json() : {}).catch(() => { delete cache[f]; return null; }));
   const ORDEM = ['DJ', '79', '03', '33', '02', '40', '41', 'SEC', 'FTR', '88', 'TR', 'ET', 'EP', 'poste'];
   const peso = t => { const i = ORDEM.indexOf(t); return i < 0 ? ORDEM.length - 1.5 : i; };
@@ -267,10 +272,12 @@
     const pos = a => { const i = K.length >= 2 ? a.cod.indexOf(K) : -1; return i < 0 ? 99 : i; };
     const as = als.filter(a => (K.length >= 2 && a.cod.includes(K)) || (n.length >= 3 && semAcento(a.se).includes(n)))
       .sort((a, b) => fora.al(a, nv) - fora.al(b, nv) || pos(a) - pos(b) || porNae(a, b) || a.cod.localeCompare(b.cod)).slice(0, 5);
+    // base GIS (busca-gis.js, servidor local): qualquer código, ID do GIS, poste, UC… em paralelo com o resto
+    const pGis = gisOk() && (k.length >= 2 || /[a-z]{3}/i.test(n)) ? window.ARGOS_GIS.sugere(txt, 10) : Promise.resolve([]);
     let achados = [], ucs = [];
     const kUC = chaveUC(txt);
     if (k.length >= 3 || kUC) {
-      const [d, du] = await Promise.all([k.length >= 3 ? baixa('ativos-pref/' + k.slice(0, 2)) : null, kUC ? baixa('uc/' + fatia(kUC)) : null]);
+      const [d, du] = await Promise.all([k.length >= 3 ? pref(k) : null, kUC ? baixa('uc/' + fatia(kUC)) : null]);
       if (meu !== pedido) return;                   // já digitaram outra coisa
       if (du && du[kUC]) ucs = [item.uc(kUC, du[kUC])];
       achados = achaPref(d, k);
@@ -278,9 +285,12 @@
     if (meu !== pedido) return;
     const tipos = tiposDe(n), tp = tipos.length ? await tipoBloco(tipos) : null;
     if (meu !== pedido) return;
+    const gis = await pGis;
+    if (meu !== pedido) return;
+    if (gis.length) { achados = []; ucs = []; }      // com a base GIS, os ativos e as UCs vêm dela (e só dão zoom no mapa)
     const kOS = chaveOS(txt);
     const at = achados.slice(0, rs.length || ps.length || ms.length || as.length ? 6 : 12);
-    if (!kOS && !ucs.length && !rs.length && !ps.length && !ms.length && !as.length && !at.length && !tp) {
+    if (!kOS && !gis.length && !ucs.length && !rs.length && !ps.length && !ms.length && !as.length && !at.length && !tp) {
       const per = soUC(txt) && kUC ? await periodoUC() : null;
       if (meu !== pedido) return;
       fechaSug();
@@ -289,8 +299,10 @@
       if (enterDepois === txt) { enterDepois = null; envia(); }   // sem lista: o Enter busca o código digitado
       return;
     }
-    mostra([['OS', kOS ? [item.os(txt)] : []], ['UC', ucs], ['Regionais', rs.map(r => item.reg(r, n))], ['Polos', ps.map(p => item.polo(p, n))],
-      ['Municípios', ms.map(m => item.mun(m, n))], ['Alimentadores', as.map(a => item.al(a, n, kl))], ['Ativos', at.map(a => item.ativo(a, kl))], ...(tp ? tp.blocos : [])],
+    // texto sem número (nome): municípios e alimentadores primeiro; o Enter vai ao município, não à SE de mesmo nome
+    const gisPrimeiro = /\d{3}/.test(txt), blocoGis = ['Base GIS', gis.map(g => item.gis(g))];
+    mostra([['OS', kOS ? [item.os(txt)] : []], ...(gisPrimeiro ? [blocoGis] : []), ['UC', ucs], ['Regionais', rs.map(r => item.reg(r, n))], ['Polos', ps.map(p => item.polo(p, n))],
+      ['Municípios', ms.map(m => item.mun(m, n))], ['Alimentadores', as.map(a => item.al(a, n, kl))], ['Ativos', at.map(a => item.ativo(a, kl))], ...(gisPrimeiro ? [] : [blocoGis]), ...(tp ? tp.blocos : [])],
     (forcar && achados.length > 1 ? `<p class="sug-mais">${nf(achados.length)} ativos começam com <b>${esc(txt)}</b>: escolha um ou continue digitando</p>` :
       achados.length > at.length ? `<p class="sug-mais">e mais ${(achados.length - at.length).toLocaleString('pt-BR')} ativos: continue digitando</p>` : '') + (tp ? tp.rodape : ''));
     sugDe = txt;
@@ -322,10 +334,6 @@
     marca(e.key === 'ArrowDown' ? Math.min(sug.length - 1, marcado + 1) : Math.max(0, marcado - 1));
   });
   res.addEventListener('mousedown', e => { if (e.target.closest('.sug-op, .ir-mapa, .res-ponto')) e.preventDefault(); });   // o campo não perde o foco
-  res.addEventListener('pointerdown', e => {           // dedo (ou botão) no alimentador do município: os dados dele já vêm
-    const o = e.target.closest('.sug-op'), s = o && sug[+o.dataset.i];
-    if (s && (s.almun || s.al) && mapa() && mapa().prepara) mapa().prepara(s.almun || s.al, true);
-  });
   // realce ao passar o mouse; com o dedo não: no iPhone, mudar a tela no 'passar por cima' do toque faz o Safari usar o
   // 1º toque só para isso e pedir um 2º para abrir (o toque no alimentador tem de abrir a página dele direto)
   res.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const o = e.target.closest('.sug-op'); if (o && +o.dataset.i !== marcado) marca(+o.dataset.i); });
@@ -333,8 +341,10 @@
     const o = e.target.closest('.sug-op');
     if (o) { escolhe(+o.dataset.i); return; }
     const b = e.target.closest('.ir-mapa');
-    if (b) { vaiNoMapa({ al: b.dataset.al }); return; }
-    const r = e.target.closest('.res-ponto'), h = r && listaAtivos[+r.dataset.i];
+    if (b) { fechaCampo(); zoomAl(b.dataset.al); return; }
+    const r = e.target.closest('.res-ponto');
+    if (r && r.dataset.p !== undefined) { const o = pontos[+r.dataset.p]; if (o) vaiPonto(o.al, o.lat, o.lon, o.titulo, o.sub); return; }
+    const h = r && listaAtivos[+r.dataset.i];
     if (h) irAoAtivo(h.hit, h.txt);
   });
   let indoAl = null;                                     // a caminho de um alimentador: a lista do município não abre no meio
@@ -354,6 +364,7 @@
   let listaAtivos = [];
   function irAoAtivo(hit, txt) {
     const [al, tipo, t, papel, lat, lon] = hit, cod = txt.toUpperCase();
+    if (satOn()) { vaiPonto(al, lat, lon, `${TIPO[tipo] || 'Chave ' + tipo} ${cod}`, [al, t].filter(Boolean).join(' · ')); return; }
     vaiNoMapa({ al }, { al, ll: lat != null && lat !== '' && lon != null && lon !== '' ? [lat, lon] : null, titulo: `${TIPO[tipo] || 'Chave ' + tipo} ${cod}`,
       linhas: [[al, t].filter(Boolean).join(' · '), ondeDe(tipo, t, papel)], href: hrefAtivo(hit, txt), alvo: P.alvo });
   }
@@ -362,9 +373,9 @@
     if (!s) return;
     if (s.os) { buscaOS(s.os); return; }
     if (s.uc) { buscaUC(s.uc); return; }
-    // alimentador (da lista do município aberto ou achado pela busca): 1 toque abre o mapa dele, o de satélite com Faixa,
-    // Inspeção e Manutenção (passar o mouse ou marcar com as setas só acende a rede no mapa principal)
-    if (s.almun || s.al) { fecha(); P.abre(`alimentadores/${encodeURIComponent(s.almun || s.al)}/`); return; }
+    if (s.gis) { vaiGis(s.gis); return; }
+    // alimentador: só o zoom na rede dele (sem abrir outra página; passar o mouse ou marcar com as setas acende a rede)
+    if (s.almun || s.al) { fechaCampo(); zoomAl(s.almun || s.al); return; }
     if (s.ativo) {
       q.value = s.ativo;
       fechaSug();
@@ -375,10 +386,36 @@
     if (mapa() && alvo) { vaiNoMapa(alvo); return; }
     // página sem o mapa: abre a página, como antes
     if (s.cod) P.abre(`municipios/${porCod[s.cod].slug}/`);
-    else if (s.al) P.abre(`alimentadores/${encodeURIComponent(s.al)}/`);
     else if (s.reg || s.polo) P.abre('polos/');
   }
-  const botaoMapa = al => mapa() && AL[al] ? `<button type="button" class="ir-mapa" data-al="${esc(al)}">Ver no mapa</button>` : '';
+  const gisOk = () => !!(window.ARGOS_GIS && window.ARGOS_GIS.disponivel());
+  function fechaCampo() {
+    q.value = '';
+    fecha();
+    if (lupa) { q.hidden = true; lupa.setAttribute('aria-expanded', 'false'); }
+    q.blur();
+  }
+  function vaiGis(g) { fechaCampo(); window.ARGOS_GIS.vai(g); }
+  // zoom na rede do alimentador: a caixa da base GIS (busca-gis.js), a rede do satélite aberto (ARGOS_SATMAP.zoomAl) ou,
+  // sem o satélite, o mapa dos municípios
+  const sat = () => window.ARGOS_SATMAP || null;
+  const satOn = () => !!(sat() && sat().estado() === 'on');
+  function zoomAl(cod) {
+    const noMun = () => { if (mapa() && AL[cod]) vaiNoMapa({ al: cod }); };
+    if (window.ARGOS_GIS && window.ARGOS_GIS.pronto_ok()) { window.ARGOS_GIS.vaiAl(cod).then(ok => { if (!ok && !(satOn() && sat().zoomAl(cod))) noMun(); }); return; }
+    if (satOn() && sat().zoomAl(cod)) return;
+    noMun();
+  }
+  // um ponto (OS, UC, ativo do índice): no satélite, o pino com o nome; sem coordenada, o zoom no alimentador
+  function vaiPonto(al, lat, lon, titulo, sub) {
+    fechaCampo();
+    if (lat != null && lat !== '' && satOn() && sat().ponto({ lat, lon, titulo, sub })) return;
+    if (al) zoomAl(al);
+  }
+  const botaoMapa = al => AL[al] ? `<button type="button" class="ir-mapa" data-al="${esc(al)}">Ver no mapa</button>` : '';
+  // um resultado com lugar: o botão inteiro leva ao ponto (ou ao alimentador)
+  let pontos = [];
+  const linhaPonto = (corpo, o) => { pontos.push(o); return `<li class="res-li com-ponto"><button type="button" class="res-ponto" data-p="${pontos.length - 1}">${corpo}<span class="ir">${o.lat != null && o.lat !== '' ? 'Ver no mapa →' : 'Ver o alimentador no mapa →'}</span></button></li>`; };
 
   // OS: todas as que têm esse número/ano; com a equipe digitada (ex.: ETO-RD-PO 002507/2026) fica só a dela
   async function buscaOS(txt) {
@@ -393,11 +430,11 @@
     const hits = daEquipe.length ? daEquipe : todas;
     if (!hits.length) { res.innerHTML = `<p>A OS <b>${esc(txt)}</b> não está nas bases de faixa, inspeção, manutenção nem executadas.</p>`; return; }
     const lista = hits.slice(0, 40);
+    pontos = [];
     res.innerHTML = `<p>${hits.length === 1 ? '1 OS' : hits.length + ' OS'} com o número <b>${esc(k)}</b>${comEquipe && !daEquipe.length ? ' (nenhuma da equipe digitada; mostrando todas)' : ''}:</p><ul>` +
-      lista.map(([os, al, base, info, lat, lon]) =>
-        `<li class="res-li"><a href="${esc(P.url(`alimentadores/${encodeURIComponent(al)}/${lat != null ? `?a=${encodeURIComponent(os)}&ll=${lat},${lon}` : ''}`))}"${P.alvo}>` +
-        `<b>${esc(os)}</b><span>${esc(BASE_OS[base] || base)}${info ? ' · ' + esc(info) : ''}</span><span>${esc(al)}${AL[al] ? ' · ' + esc(AL[al].se) : ''}</span>` +
-        '<span class="ir">Abrir no mapa do alimentador →</span></a>' + botaoMapa(al) + '</li>').join('') + '</ul>' +
+      lista.map(([os, al, base, info, lat, lon]) => linhaPonto(
+        `<b>${esc(os)}</b><span>${esc(BASE_OS[base] || base)}${info ? ' · ' + esc(info) : ''}</span><span>${esc(al)}${AL[al] ? ' · ' + esc(AL[al].se) : ''}</span>`,
+        { al, lat, lon, titulo: os, sub: [BASE_OS[base] || base, al].filter(Boolean).join(' · ') })).join('') + '</ul>' +
       (hits.length > lista.length ? `<p class="sug-mais">e mais ${hits.length - lista.length}: digite a equipe junto (ex.: ETO-RD-PO ${esc(k)})</p>` : '');
   }
 
@@ -406,20 +443,19 @@
     'A busca por UC só acha unidade consumidora que teve interrupção individual nesses meses.</p>' :
     '<p>A busca por UC ainda não tem a Crítica: ela entra quando a Crítica é enviada pelo menu "Atualizar bases".</p>';
   function ucLista(k, hits) {
-    return hits.map(([al, tr, t, papel, lat, lon, n, m0, m1, temPag]) => {
-      const pag = !!al && (temPag === 1 || !!AL[al]);
-      const url = P.url(`alimentadores/${encodeURIComponent(al)}/${lat != null ? `?${t ? 't=' + encodeURIComponent(t) + '&' : ''}a=${encodeURIComponent(tr)}&ll=${lat},${lon}` : ''}`);
-      return `<li class="res-li"><a${pag ? ` href="${esc(url)}"${P.alvo}` : ''}><b>${[`UC ${esc(k)}`, esc(t), esc(al)].filter(Boolean).join(' · ')}</b>` +
+    return hits.map(([al, tr, t, papel, lat, lon, n, m0, m1]) => {
+      const corpo = `<b>${[`UC ${esc(k)}`, esc(t), esc(al)].filter(Boolean).join(' · ')}</b>` +
         `<span>${[trUC([al, tr]), AL[al] ? esc(AL[al].se) : '', esc(papel)].filter(Boolean).join(' · ')}</span>` +
-        `<span>${plural(n, 'interrupção individual', 'interrupções individuais')} · ${m0 === m1 ? mesTxt(m0) : mesTxt(m0) + ' a ' + mesTxt(m1)}</span>` +
-        `<span class="ir">${pag ? 'Abrir no mapa do alimentador →' : al ? 'Alimentador sem página no site' : 'Sem alimentador na Crítica'}</span></a>` +
-        botaoMapa(al) + '</li>';
+        `<span>${plural(n, 'interrupção individual', 'interrupções individuais')} · ${m0 === m1 ? mesTxt(m0) : mesTxt(m0) + ' a ' + mesTxt(m1)}</span>`;
+      if (!al && (lat == null || lat === '')) return `<li class="res-li"><a>${corpo}<span class="ir">Sem alimentador na Crítica</span></a></li>`;
+      return linhaPonto(corpo, { al, lat, lon, titulo: `UC ${k}`, sub: [tr ? 'Transformador ' + tr : '', al].filter(Boolean).join(' · ') });
     }).join('');
   }
   const ucBloco = (k, hits) => `<p>UC <b>${esc(k)}</b>${hits.length > 1 ? ` · ${hits.length} transformadores` : ''}:</p><ul>${ucLista(k, hits)}</ul>`;
   async function buscaUC(k) {
     clearTimeout(espera); const meu = ++pedido; fechaSug();
     res.innerHTML = '<p>Buscando a UC…</p>';
+    pontos = [];
     const d = await baixa('uc/' + fatia(k));
     if (meu !== pedido) return;
     if (d === null) { res.innerHTML = '<p>Não foi possível carregar o índice de UC. Confira a internet e tente de novo.</p>'; return; }
@@ -434,6 +470,12 @@
     const txt = q.value.trim(), k = chave(txt);
     if (chaveOS(txt)) { buscaOS(txt); return; }
     if (!k) { res.innerHTML = ''; return; }
+    if (gisOk()) {                                  // Enter sem escolher: o primeiro da base GIS
+      res.innerHTML = '<p>Buscando na base GIS…</p>';
+      const g = await window.ARGOS_GIS.sugere(txt, 5);
+      if (meu !== pedido) return;
+      if (g.length) { vaiGis(g[0]); return; }
+    }
     const kUC = chaveUC(txt);
     res.innerHTML = '<p>Buscando…</p>';
     const [d, du] = await Promise.all([baixa('ativos/' + fatia(k)), kUC ? baixa('uc/' + fatia(kUC)) : null]);
@@ -442,7 +484,7 @@
     const hits = d[k] || [], ucHits = (du && du[kUC]) || [];
     if (!hits.length && !ucHits.length) {
       if (k.length >= 3) {                          // não é código exato: ativos que começam com o texto
-        const mais = achaPref(await baixa('ativos-pref/' + k.slice(0, 2)), k).filter(a => chave(a[0]) !== k);
+        const mais = achaPref(await pref(k), k).filter(a => chave(a[0]) !== k);
         if (meu !== pedido) return;
         if (mais.length === 1) { q.value = mais[0][0]; setTimeout(envia); return; }
         if (mais.length > 1) { sugere(true); return; }
@@ -455,18 +497,18 @@
         '(só UC que teve interrupção individual na Crítica).</p>';
       return;
     }
+    pontos = [];
     const uc = ucHits.length ? ucBloco(kUC, ucHits) : '';
     if (!hits.length) { res.innerHTML = uc; return; }
-    if (hits.length === 1 && !ucHits.length && podePonto(hits[0][0])) { res.innerHTML = ''; irAoAtivo(hits[0], txt); return; }   // um só: direto ao ativo
+    if (hits.length === 1 && !ucHits.length && (podePonto(hits[0][0]) || satOn())) { res.innerHTML = ''; irAoAtivo(hits[0], txt); return; }   // um só: direto ao ativo
     listaAtivos = hits.map(hit => ({ hit, txt }));
     res.innerHTML = uc + `<p>${hits.length === 1 ? '1 resultado' : hits.length + ' resultados'} para <b>${esc(txt)}</b>${uc ? ' (ativos)' : ''}:</p><ul>` +
       hits.map((hit, i) => {
         const [al, tipo, t, papel] = hit, onde = esc(ondeDe(tipo, t, papel));
         const corpo = `<b>${t ? esc(t) + ' · ' : ''}${esc(al)}</b><span>${esc(TIPO[tipo] || 'Chave ' + tipo)} ${esc(txt)}${AL[al] ? ' · ' + esc(AL[al].se) : ''}</span>` +
           (onde ? `<span>${onde}</span>` : '');
-        if (podePonto(al)) return `<li class="res-li com-ponto"><button type="button" class="res-ponto" data-i="${i}">${corpo}<span class="ir">Ir ao ativo no mapa →</span></button>` +
-          `<a class="res-al" href="${esc(hrefAtivo(hit, txt))}"${P.alvo}>Abrir no mapa do alimentador →</a></li>`;
-        return `<li class="res-li"><a href="${esc(hrefAtivo(hit, txt))}"${P.alvo}>${corpo}<span class="ir">Abrir no mapa do alimentador →</span></a>${botaoMapa(al)}</li>`;
+        if (podePonto(al) || satOn()) return `<li class="res-li com-ponto"><button type="button" class="res-ponto" data-i="${i}">${corpo}<span class="ir">Ir ao ativo no mapa →</span></button></li>`;
+        return `<li class="res-li"><a>${corpo}</a>${botaoMapa(al)}</li>`;
       }).join('') + '</ul>';
   });
 
@@ -494,16 +536,11 @@
     e.preventDefault();
     abreCampo(true);
   });
-  // a lista acompanha o mapa: abrir um município abre embaixo da logo a lista dos alimentadores dele (no lugar da caixa que
-  // ficava ao lado do mapa); ao dar zoom num alimentador ela fecha para mostrar o mapa; com o campo em uso, só atualiza
-  let munAberto = null;
-  document.addEventListener('argos-nivel', e => {
-    const d = e.detail || {}, livre = !q.value.trim(), usando = document.activeElement === q;
-    if (d.mun && d.mun !== munAberto && !d.al) { munAberto = d.mun; if (livre && !indoAl) atalhos(); return; }
-    if (!d.mun) munAberto = null;
-    if (!livre) return;
-    if (usando && sug.length) atalhos();
-    else if (res.classList.contains('lista-mun') && (d.al || !d.mun)) fecha();
+  // a lista aberta com o campo vazio acompanha o nível do mapa (o próximo nível); abrir um município não abre mais a lista
+  // dos alimentadores dele (tudo já está plotado no mapa)
+  document.addEventListener('argos-nivel', () => {
+    if (q.value.trim() || indoAl) return;
+    if (document.activeElement === q && sug.length) atalhos();
   });
   // visão do mapa trocada: a lista aberta (sem resultado de ativo ou OS) refaz os números
   document.addEventListener('argos-visao', () => { if (!sug.length || sug.some(s => s.os || s.ativo || s.uc)) return; if (q.value.trim()) sugere(); else atalhos(); });

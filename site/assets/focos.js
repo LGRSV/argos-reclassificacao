@@ -47,6 +47,15 @@
   const ATRASO = 'o foco chega 20 min (GOES) a até 4 h (VIIRS e MODIS) depois da passagem do satélite';
   const IDADE_TXT = ['menos de 6 h', '6 a 24 h', 'mais de 24 h'];
   const idadeDe = t => { const h = (Date.now() - t) / 36e5; return h < 6 ? 0 : h < 24 ? 1 : 2; };
+  // o ícone do foco (pedido do usuário: "tipo o logozinho do Tinder de fogo, uma bolinha com o ícone no meio"): chama.js,
+  // baixado aqui se a página não o trouxe; até chegar, a bolinha de antes. Os pontos são redesenhados quando ele chega.
+  const aoChama = [];
+  if (!window.ARGOS_CHAMA) {
+    const sc = document.createElement('script');
+    sc.src = new URL('chama.js?v=20261127', (eu && eu.src) || location.href).href;
+    sc.onload = () => aoChama.splice(0).forEach(f => { try { f(); } catch (e) { /* segue */ } });
+    document.head.append(sc);
+  }
   const CHAMA = '<svg class="fo-chama" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1c.3 2.3 3.7 3.8 3.7 7.6A4.3 4.3 0 0 1 8 13a4.3 4.3 0 0 1-4.3-4.3c0-2 1.1-3.3 2.1-4.2.1 1.4.7 2.3 1.6 2.7C7.3 4.9 7.6 2.8 8.6 1z"/></svg>';
 
   // ---------------------------------------------------------------- hora (Tocantins, UTC−3, sem horário de verão)
@@ -439,6 +448,27 @@
         (nv.mun ? `<div class="fo-caixa-f">${seg('per', PERS, PER_TXT, st.per, 'Período')}${seg('dist', ['sob', '1km', '5km'], DIST_TXT, st.dist, 'Distância da rede')}</div>` : '') +
         '<button type="button" class="fo-hist-b">Histórico e filtros</button>';
     }
+    // a bolinha com a chama no lugar das duas bolinhas (anel e ponto) de cada foco: um <use> do símbolo da idade (defs no
+    // svg do mapa, fora do .fo-pts), do tamanho certo na tela (a escala do svg agora)
+    function poeChamas(M) {
+      const CH = window.ARGOS_CHAMA, svg = M.svg, ctm = svg.getScreenCTM();
+      if (!CH || !ctm) return;
+      if (!svg.querySelector('#fo-ch-defs')) {
+        const d = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        d.id = 'fo-ch-defs';
+        d.innerHTML = [0, 1, 2].map(i => `<symbol id="fo-ch${i}" viewBox="0 0 24 24" overflow="visible">${CH.svg(i, 24).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</symbol>`).join('');
+        svg.prepend(d);
+      }
+      const px = document.querySelector('.nivel-mun') ? 22 : 18, u = px / Math.abs(ctm.a || 1);
+      let h = '';
+      ptsG.querySelectorAll('path.fo-p').forEach(pth => {
+        const m = /^M([-\d.]+),([-\d.]+)/.exec(pth.getAttribute('d') || ''), k = /fo-a(\d)/.exec(pth.getAttribute('class'));
+        if (!m) return;
+        h += `<use class="fo-ch" href="#fo-ch${k ? k[1] : 0}" x="${(+m[1] - u / 2).toFixed(3)}" y="${(+m[2] - u / 2).toFixed(3)}" width="${u.toFixed(3)}" height="${u.toFixed(3)}" data-i="${pth.dataset.i}"/>`;
+      });
+      ptsG.innerHTML = h;
+    }
+    aoChama.push(() => { if (ptsG && ativo) desenhaPontos(); });
     function desenhaPontos() {
       vis = [];
       if (!ptsG) return;
@@ -455,6 +485,7 @@
       });
       ptsG.innerHTML = h;
       if (ptsG.parentNode !== M.svg || M.svg.lastChild !== ptsG) M.svg.append(ptsG);
+      if (window.ARGOS_CHAMA && vis.length) poeChamas(M);
     }
     function fechaCartao() {
       if (!cartao) return;
@@ -786,6 +817,20 @@
     let camada = null, camInc = null;
     // no mesmo canvas da rede (o do mapa): um canvas a mais por cima pegaria o toque nos trechos
     const corIdade = ['#dc2626', '#f97316', '#fde3c0'];
+    // o foco como a bolinha com a chama (chama.js) desenhada pronta no canvas do mapa; sem ela (ou num svg), o círculo
+    const ChamaMk = L.CircleMarker.extend({
+      _updatePath() {
+        const R = this._renderer, CH = window.ARGOS_CHAMA;
+        if (!CH || !R || !R._ctx || !(R instanceof L.Canvas)) return L.CircleMarker.prototype._updatePath.call(this);
+        if (!R._drawing || this._empty()) return;
+        const dpr = window.devicePixelRatio || 1, d = CH.tam(this.options.idade, this._map.getZoom()), sp = CH.sprite(this.options.idade, d, dpr), w = sp.width / dpr, p = this._point;
+        R._ctx.drawImage(sp, p.x - w / 2, p.y - w / 2, w, w);
+      },
+    });
+    // a legenda do mapa (as bolinhas de cada idade) com o mesmo ícone
+    const legChama = () => { const CH = window.ARGOS_CHAMA; if (CH) lg.querySelectorAll('i.fo-a0, i.fo-a1, i.fo-a2').forEach(el => { const k = +el.className.slice(-1); el.outerHTML = CH.svg(k, 14); }); };
+    legChama();
+    aoChama.push(() => { legChama(); if (camada) desenha(); });
     function desenha() {
       if (camada) { camada.remove(); camada = null; }
       if (camInc) { camInc.remove(); camInc = null; }
@@ -793,7 +838,7 @@
       const fx = DIST[st.dist];
       const ms = pts.filter(f => fx.includes(f.fx) && naJanela(J, f)).sort((a, b) => a.t - b.t).map(f => {
         const k = idadeDe(f.t);
-        return L.circleMarker([f.lat, f.lon], { radius: k === 2 ? 5 : 6.5, weight: 2, color: k === 2 ? '#7c2d12' : '#fff', fillColor: corIdade[k], fillOpacity: 1, bubblingMouseEvents: false })
+        return new ChamaMk([f.lat, f.lon], { idade: k, radius: k === 2 ? 7 : 9, weight: 2, color: k === 2 ? '#7c2d12' : '#fff', fillColor: corIdade[k], fillOpacity: 1, bubblingMouseEvents: false })
           .on('click', e => { L.DomEvent.stopPropagation(e); balao(f); });
       });
       camada = L.layerGroup(ms).addTo(map);

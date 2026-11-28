@@ -737,7 +737,7 @@
   // {cods: [código], T1/T2: {p: Float32Array [x, y, ...], ini: Uint32Array (1º ponto de cada linha, e o fim), cx:
   // Float32Array (caixa de cada linha), al: Uint16Array (índice do alimentador de cada linha)}}; o deste fica de fora
   let dados = null, carga = null;
-  function decodifica(txt) {
+  function decodifica(txt, esc = 1e4) {   // esc: a precisão declarada no indice.json ("estado": [hash, bytes, esc]; sem ela, 1e4)
     const cods = [], g = { T1: { p: [], ini: [0], cx: [], al: [] }, T2: { p: [], ini: [0], cx: [], al: [] } };
     let la = 0, lo = 0;
     for (const ln of txt.split('\n')) {
@@ -757,7 +757,7 @@
           do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
           lo += v & 1 ? ~(v >> 1) : v >> 1;
           if (meu) continue;
-          const x = ux(lo / 1e4), y = uy(la / 1e4);
+          const x = ux(lo / esc), y = uy(la / esc);
           o.p.push(x, y);
           if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         }
@@ -775,10 +775,10 @@
   function carrega() {
     if (carga) return carga;
     return (carga = fetch(BASE + 'indice.json').then(r => r.ok ? r.json() : null)
-      .then(j => j && j.estado && j.estado[1] ? fetch(`${BASE}estado.txt?v=${encodeURIComponent(j.estado[0])}`).then(r => r.ok ? r.text() : null) : null)
-      .then(t => {
-        if (!t) return;
-        dados = decodifica(t);
+      .then(j => j && j.estado && j.estado[1] ? fetch(`${BASE}estado.txt?v=${encodeURIComponent(j.estado[0])}`).then(r => r.ok ? r.text() : null).then(t => t && [t, +j.estado[2] || 1e4]) : null)
+      .then(te => {
+        if (!te) return;
+        dados = decodifica(te[0], te[1]);
         if (PINTOR) PINTOR.postMessage({ t: 'dados', D: { T1: dados.T1, T2: dados.T2 } });
         estado.vista(true);
       })

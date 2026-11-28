@@ -10,9 +10,14 @@
 // - O que mostra: a imagem de satélite (Esri World Imagery, ou a Google com a chave de assets/mapa-satelite.js), só o Tocantins
 //   (fora do estado, a cor escura dos mapas, --mapbg) e o T1 e o T2 de todos os alimentadores (dados/vizinhos/estado.txt, o
 //   mesmo da visão Tocantins do mapa do alimentador; os do índice que não estão nele, só alguns metros de rede no cadastro,
-//   viram um ponto e também contam). Passar o mouse numa linha mostra o código do alimentador; clicar abre o mapa dele
-//   ali mesmo, por cima do satélite, na mesma posição ("o mapa do alimentador completo", mais abaixo).
-//   Arrastar e zoom livres, com o estado de limite.
+//   viram um ponto e também contam). Passar o mouse numa linha mostra o código do alimentador (no toque, tocar nela);
+//   clicar não abre mais nada (pedido do usuário: "pode retirar a opção de selecionar o alimentador agora que vai ficar tudo
+//   plotado no mapa"; a busca só dá zoom na rede dele, zoomAl). Arrastar e zoom livres, com o estado de limite.
+// - O olho da busca (busca-ativo.js) fica dentro do mapa, no alto à esquerda, acima do T1 T2 T3 | Fronteira e da fileira
+//   das camadas (olhoNoMapa); a barra de cima sai e o mapa fica com a altura toda. Aberto pela casca central/, o módulo
+//   Mapa já vem em tela cheia (ARGOS_SATMAP.cheia). T3: o botão liga e desliga o desenho de rede-t3.js (evento argos-cls).
+// - Contrato com as outras partes da página: ARGOS_SATMAP (abre, estado, map, L, cams, cls, zoomAl, ponto, cheia) e os
+//   eventos 'argos-sat-estado', 'argos-sat-cams' e 'argos-cls' (mais abaixo, junto do ARGOS_SATMAP).
 // - A divisão do mapa dos municípios, nos mesmos níveis (pedido do usuário: "1- Regional, 2- Polo, 3- Municípios"):
 //   Tocantins (o contorno das regionais, claro com sombra, e a bandeirinha de cada uma) › Regional (voo até ela; fora,
 //   escurecido; cada polo com o contorno na cor dele, as mesmas do mapa dos municípios, e a bandeirinha) › Polo (as divisas
@@ -64,10 +69,26 @@
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   // x = a·lon + b, y = c·lat + d: a projeção do mapa dos municípios (scripts/gera_trechos.py, PROJ_MUN)
   const PA = 112.8878, PB = 5722.7136, PC = -111.6377, PD = -574.6836;
-  const COR = { T1: '#3b82f6', T2: '#22c55e' };          // as cores do T1 e do T2 da visão Tocantins do alimentador
-  // visão "Limpeza de faixa" do mapa dos municípios: as linhas pela situação da faixa de cada trecho T1 e T2 (as cores e os
-  // nomes da camada Faixa do mapa do alimentador, limpeza.js; a situação vem pronta em dados/redes/faixa.txt)
+  const COR = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };   // as cores do T1 e do T2 da visão Tocantins do alimentador (e o filete do botão T3)
+  // visão "Limpeza de faixa", vista Vencimento: as linhas pela situação da faixa (as cores e os nomes da camada Faixa do mapa
+  // do alimentador, limpeza.js). REGRA (calculada aqui, pedaço a pedaço, sitPedacos): cada pedaço do trecho (P do
+  // faixa.txt: vãos seguidos com o mesmo ano de limpeza mais recente) tem o ano dessa limpeza, mas não o dia. O dia vem
+  // das OS do mesmo trecho nesse ano (linhas O: data e datas); sem elas, a última limpeza do trecho, se for do mesmo ano;
+  // depois as OS do alimentador no ano; em último caso o ano inteiro. Quando há mais de uma data possível (várias OS do
+  // trecho no mesmo ano: o pedaço pode ter vãos de cada uma), vale a MAIS ANTIGA (critério conservador: nunca esconde um
+  // vencido; a mais recente escondia, ex.: LD02072001 T1, 38,8 km limpos em 11/07/2023 saíam "vence em 14/12/2026") e o
+  // balão mostra o intervalo, sem afirmar o dia. Vencimento = essa data + o prazo da classe (T1 a cada 3 anos, T2 a cada
+  // 4; o prazo vem no faixa.txt). Contra a data de referência do arquivo ("hoje" do cabeçalho): vencimento antes dela =
+  // Vencida; até 12 meses depois = Vence em até 12 meses; depois disso = Em dia; sem limpeza registrada = Sem registro
+  // (pendente). Conferido contra a data exata de cada vão (limpeza.js dos 322 alimentadores que têm): 53 km fora do
+  // lugar em 20.011 (com a mais recente eram 171), quase todos do lado conservador. O dia exato por vão precisa vir no
+  // faixa.txt: se a linha P trouxer a 6ª coluna (o dia, AAAA-MM-DD; pedido ao gera_faixa_gis.py, com os pedaços cortados
+  // também pela data), ela vale no lugar da estimativa.
+  // (Antes a cor vinha pronta por trecho no faixa.txt, uma situação só para o trecho inteiro: um trecho 99% limpo em 2026
+  // aparecia "sem registro" e um limpo em 2025 "vencido"; no estado eram 14.943 km sem registro e 1.012 km em dia contra
+  // 11.652 km sem registro e 8.199 km limpos de 2024 a 2026 na vista Por ano, do mesmo arquivo. Agora as duas vistas batem.)
   const SIT = ['dia', 'vence', 'vencida', 'sem'];
+  const PRAZO_PADRAO = { T1: 3, T2: 4 };
   const SIT_COR = { dia: '#22c55e', vence: '#facc15', vencida: '#ef4444', sem: '#d946ef' };
   const SIT_NOME = { dia: 'Em dia', vence: 'Vence em até 12 meses', vencida: 'Vencida', sem: 'Sem registro (pendente)' };
   const SIT_LEG = ['vencida', 'sem', 'vence', 'dia'];    // a ordem da lista da camada Faixa (a mais grave em cima)
@@ -116,6 +137,7 @@
   const MN_NOME = { venc: 'Vencidas', pend: 'No prazo', fora: 'Executadas fora do prazo', exec: 'Executadas no prazo' };
   const NAE_COR0 = ['#cbd5e1', '#fde3c8', '#fbbf8f', '#f28f55', '#d65a28', '#9e3510'];
   const FO_IDADE = ['menos de 6 h', '6 a 24 h', 'mais de 24 h'], FO_COR0 = ['#dc2626', '#f97316', '#fde3c0'];
+  const Z_OS = 12;                                           // OS de limpeza de faixa (camada Faixa) daqui para perto
   const Z_NUM = 11;                                          // números dos losangos e dos trechos (NAE) só daqui para perto
   const DUR_ABRE = 1200, DUR_FECHA = 850;
   const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
@@ -161,11 +183,13 @@
     folha(RAIZ + 'assets/leaflet/leaflet.css'),
     Array.isArray(window.TOCANTINS) ? null : script(RAIZ + 'dados/tocantins.js'),
     window.ARGOS_SAT ? null : script(RAIZ + 'assets/mapa-satelite.js').catch(() => null),   // sem o arquivo: Esri
+    window.ARGOS_CHAMA ? null : script(RAIZ + 'assets/chama.js?v=20261127').catch(() => null),   // o ícone do foco de calor (sem ele: a bolinha)
   ]).catch(e => { libs = null; throw e; }));
   // dados/vizinhos/estado.txt → [{cod, T1: [[lat, lon], ...] por linha, T2}] (o formato de visao-tocantins.js: por
   // alimentador, código, T1 e T2 separados por tabulação; cada classe, linhas separadas por espaço, com os pontos no
   // formato das polilinhas do Google, em 1e-4 grau, a diferença acumulando pelo arquivo inteiro)
-  function decodifica(txt) {
+  // (esc: a precisão declarada no indice.json, "estado": [hash, bytes, esc]; sem ela, 1e4, o formato antigo)
+  function decodifica(txt, esc = 1e4) {
     const out = [];
     let la = 0, lo = 0;
     for (const ln of txt.split('\n')) {
@@ -183,7 +207,7 @@
           v = 0; sh = 0;
           do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
           lo += v & 1 ? ~(v >> 1) : v >> 1;
-          atual.push([la / 1e4, lo / 1e4]);
+          atual.push([la / esc, lo / esc]);
         }
         fecha();
       });
@@ -205,15 +229,16 @@
   const carregaLinhas = () => linhas || (linhas = fetch(RAIZ + 'dados/vizinhos/indice.json')
     .then(r => (r.ok ? r.json() : null))
     .then(j => (j && j.estado && j.estado[1] ? fetch(`${RAIZ}dados/vizinhos/estado.txt?v=${encodeURIComponent(j.estado[0])}`)
-      .then(r => (r && r.ok ? r.text() : null)).then(t => comPontos(t ? decodifica(t) : [], j.als)) : []))
+      .then(r => (r && r.ok ? r.text() : null)).then(t => comPontos(t ? decodifica(t, +j.estado[2] || 1e4) : [], j.als)) : []))
     .catch(() => []));
 
   // dados/redes/faixa.txt (scripts/gera_trechos.py, faixa_txt) → {hoje, muns: {cod: [m em dia, vence, vencida, sem]},
   // als: [{cod, tr: [{nome, cls, sit, ult, m, prazo, ls: linhas [[lat, lon], ...], pt}]}]}: cabeçalho JSON (#), município
   // (M), alimentador (A) e trecho (T); as linhas no formato do estado.txt (a diferença acumulando pelo arquivo inteiro)
+  // (a precisão vem no cabeçalho, "prec": 1e5; sem ela, 1e4, o formato antigo)
   function decodificaFaixa(txt) {
     const F = { hoje: '', muns: {}, als: [], ano: {}, anos: [] };
-    let la = 0, lo = 0, al = null;
+    let la = 0, lo = 0, al = null, esc = 1e4;
     const pontos = s => {
       const out = [], n = s.length;
       let i = 0;
@@ -224,19 +249,22 @@
         v = 0; sh = 0;
         do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
         lo += v & 1 ? ~(v >> 1) : v >> 1;
-        out.push([la / 1e4, lo / 1e4]);
+        out.push([la / esc, lo / esc]);
       }
       return out;
     };
     for (const ln of txt.split('\n')) {
       if (!ln) continue;
-      if (ln[0] === '#') { try { const h = JSON.parse(ln.slice(1)); F.hoje = h.hoje || ''; F.anos = h.anos || []; } catch (e) { /* cabeçalho estranho: sem a data */ } continue; }
+      if (ln[0] === '#') { try { const h = JSON.parse(ln.slice(1)); F.hoje = h.hoje || ''; F.anos = h.anos || []; esc = +h.prec || 1e4; } catch (e) { /* cabeçalho estranho: sem a data */ } continue; }
       const cl = ln.split('\t');
       if (cl[0] === 'M') F.muns[cl[1]] = cl.slice(2, 6).map(Number);
       else if (cl[0] === 'Y') { const y = F.ano[cl[1]] = {}; for (const x of (cl[2] || '').split(',')) { const i = x.indexOf(':'); if (i > 0) y[x.slice(0, i)] = +x.slice(i + 1); } }
       else if (cl[0] === 'P' && al && al.tr.length) {
         // pedaço do trecho de cima (vista Por ano): os anos das OS dele (o mais recente primeiro) e as marcas (c, p)
-        const t = al.tr[al.tr.length - 1], pc = { anos: cl[1] ? cl[1].split(',').map(Number) : [], mk: cl[2] || '', m: +cl[3] || 0, ls: [] };
+        // (6ª coluna, opcional: o dia da limpeza mais recente dos vãos do pedaço, AAAA-MM-DD, quando o gerador corta os
+        // pedaços também pela data; com ela a situação é a exata, sem estimar pelas OS do trecho)
+        const t = al.tr[al.tr.length - 1], pc = { anos: cl[1] ? cl[1].split(',').map(Number) : [], mk: cl[2] || '', m: +cl[3] || 0, ls: [],
+          dia: /^\d{4}-\d{2}-\d{2}/.test(cl[5] || '') ? cl[5].slice(0, 10) : '' };
         for (const x of (cl[4] || '').split(' ')) if (x) { const q = pontos(x); if (q.length > 1) pc.ls.push(q); }
         t.pec.push(pc);
         if (pc.anos.length) t.limpo += pc.m;
@@ -251,10 +279,58 @@
     }
     // os de só um ponto no fim (por cima das linhas, como os pontos da rede)
     F.als.sort((a, b) => a.pt - b.pt);
+    sitPedacos(F);
     return F;
   }
+  // a situação de cada pedaço (a REGRA lá em cima): pc.data (a data que vale para a limpeza mais recente do pedaço: a mais
+  // antiga possível), pc.dataMax (a mais recente possível), pc.est (as duas diferem), pc.vence/venceMax e pc.sit/sitMax;
+  // no trecho sem pedaços, a do trecho inteiro (t.sitV, pela última limpeza dele); F.sitTot: m de cada situação (na ordem
+  // de SIT) no estado inteiro
+  const somaAnos = (d, n) => (d ? `${+d.slice(0, 4) + n}${d.slice(4, 10)}` : '');
+  function sitPedacos(F) {
+    const hoje = F.hoje || new Date().toISOString().slice(0, 10), lim = somaAnos(hoje, 1);
+    const sitDe = venc => (!venc ? 'sem' : venc < hoje ? 'vencida' : venc <= lim ? 'vence' : 'dia');
+    F.sitTot = [0, 0, 0, 0];
+    for (const a of F.als) {
+      // as datas das OS do alimentador em cada ano e de cada trecho em cada ano: [a mais antiga, a mais recente] (a linha O
+      // junta as OS do mesmo lugar: data é a mais recente, datas todas elas)
+      const doAno = {}, doTr = {};
+      const poe = (m, k, d) => { const v = m[k]; if (!v) m[k] = [d, d]; else { if (d < v[0]) v[0] = d; if (d > v[1]) v[1] = d; } };
+      for (const o of a.os) {
+        const ds = o.datas.filter(Boolean);
+        if (o.data) ds.push(o.data);
+        for (const d of ds) {
+          poe(doAno, o.ano, d);
+          for (const nome of String(o.tr).split(' / ')) poe(doTr, nome.trim() + '|' + o.ano, d);
+        }
+      }
+      for (const t of a.tr) {
+        const pz = t.prazo || PRAZO_PADRAO[t.cls] || 4;
+        t.prazo = pz;
+        t.venc = t.ult ? somaAnos(t.ult.slice(0, 10), pz) : '';
+        t.sitV = sitDe(t.venc);
+        if (!t.pec.length) { F.sitTot[SIT.indexOf(t.sitV)] += t.m; continue; }
+        for (const pc of t.pec) {
+          const y = pc.anos[0];
+          if (!y) { pc.data = pc.dataMax = pc.vence = pc.venceMax = ''; pc.sit = 'sem'; pc.est = false; }
+          else {
+            // (a OS do trecho no ano; sem ela, a última limpeza do trecho, se for do ano; as OS do alimentador no ano; o
+            // 1º de janeiro do ano. Mais de uma data possível: a mais antiga, pc.est, e o balão diz o intervalo)
+            const u = t.ult && +t.ult.slice(0, 4) === y ? t.ult.slice(0, 10) : '';
+            const r = (pc.dia ? [pc.dia, pc.dia] : null) || doTr[t.nome + '|' + y] || (u ? [u, u] : null) || doAno[y] || [`${y}-01-01`, `${y}-12-31`];
+            pc.data = r[0]; pc.dataMax = r[1];
+            pc.est = r[0] !== r[1];
+            pc.vence = somaAnos(pc.data, pz); pc.venceMax = somaAnos(pc.dataMax, pz);
+            pc.sit = sitDe(pc.vence); pc.sitMax = sitDe(pc.venceMax);
+          }
+          F.sitTot[SIT.indexOf(pc.sit)] += pc.m;
+        }
+      }
+    }
+  }
   let F = null, fxP = null;
-  const carregaFaixa = () => fxP || (fxP = fetch(`${RAIZ}dados/redes/faixa.txt${FAIXA_V ? '?v=' + encodeURIComponent(FAIXA_V) : ''}`)
+  // (cache 'no-cache': o faixa.txt é refeito pelo gerador sem que o ?v= da página mude; confere com o servidor, 304 se igual)
+  const carregaFaixa = () => fxP || (fxP = fetch(`${RAIZ}dados/redes/faixa.txt${FAIXA_V ? '?v=' + encodeURIComponent(FAIXA_V) : ''}`, { cache: 'no-cache' })
     .then(r => { if (!r.ok) throw new Error('faixa.txt ' + r.status); return r.text(); })
     .then(t => (F = decodificaFaixa(t)).als)
     .catch(e => { fxP = null; throw e; }));
@@ -267,7 +343,7 @@
   //                (de ini[i] a ini[i+1]; ano -1 NAE DEOP, 0 sem data)
   //   manutencao → {cods, la, lo, al, ns}: os postes e as OS de cada um por situação (4 por poste, na ordem de MN_SIT)
   function leCamada(tipo, txt) {
-    const esc = tipo === 'executadas' || tipo === 'manutencao' ? 1e5 : 1e4;
+    let esc = tipo === 'executadas' || tipo === 'manutencao' ? 1e5 : 1e4;   // (o cabeçalho pode declarar outra: "prec")
     let la = 0, lo = 0, al = null, cab = {};
     const pontos = s => {
       const out = [], n = s.length;
@@ -287,7 +363,7 @@
     const als = [], cods = [], pla = [], plo = [], pal = [], ini = [0], ys = [], ns = [];
     for (const ln of txt.split('\n')) {
       if (!ln) continue;
-      if (ln[0] === '#') { try { cab = JSON.parse(ln.slice(1)); } catch (e) { /* cabeçalho estranho */ } continue; }
+      if (ln[0] === '#') { try { cab = JSON.parse(ln.slice(1)); if (+cab.prec) esc = +cab.prec; } catch (e) { /* cabeçalho estranho */ } continue; }
       const c = ln.split('\t');
       if (c[0] === 'A') { als.push(al = { cod: c[1], ps: [], tr: [] }); cods.push(c[1]); }
       else if (!al) continue;
@@ -354,10 +430,14 @@
     if (DADOS[tipo] || ERRO[tipo] === 'lendo') return;
     ERRO[tipo] = 'lendo';
     (tipo === 'focos' ? leFocos() : leArq(tipo)).then(d => { DADOS[tipo] = d; ERRO[tipo] = null; aoChegar(tipo); })
-      .catch(() => { ERRO[tipo] = 'falhou'; aoChegar(tipo); });
+      .catch(() => {
+        ERRO[tipo] = 'falhou'; aoChegar(tipo);
+        if (!pedeDados.de[tipo]) { pedeDados.de[tipo] = 1; setTimeout(() => { if (!DADOS[tipo]) pedeDados(tipo); }, 2500); }   // (uma vez: o servidor ocupado)
+      });
   }
 
-  function aoChegar() { if (estado === 'on') poeAviso(legenda()); pontos.pede(); }
+  pedeDados.de = {};
+  function aoChegar(tipo) { if (tipo === 'nae') naeFx = null; if (estado === 'on') poeAviso(legenda()); pontos.pede(); if (cartaoCod) enchCartao(); }
   // liga ou desliga uma camada (a fileira, ou os testes): a visão do mapa dos municípios vai junto (ligar: a dela; desligar a
   // da visão aberta: a da última ligada que ficou, ou a NAE)
   const visId = () => { const v = vis(); return v ? v.id : 'nae'; };
@@ -419,7 +499,7 @@
       '.st-sat.leaflet-container .leaflet-control-attribution{background:var(--vidro,rgba(15,20,23,.82));color:var(--vidro-fg,#f3f4f4);font:11px/1.4 var(--f-body,sans-serif);border-top-left-radius:var(--r1,6px)}' +
       '.st-linhas{transition:opacity .45s var(--ease,ease)}' +
       // os outros elementos do mapa (nomes, bandeiras, cartões) saem como no raio-X; o Tela cheia e o "Abrindo…" ficam
-      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-balao):not(.mt-abrindo):not(.st-abrindo){opacity:0;pointer-events:none}' +
+      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-balao):not(.mt-abrindo):not(.st-abrindo):not(.st-alc):not(.gis-vis):not(.gis-cartao){opacity:0;pointer-events:none}' +
       // com o satélite inteiro na tela, o mapa dos municípios embaixo dele não é pintado (nada de trabalho escondido)
       '.sat-to.st-cobre .mt-mapa>svg{visibility:hidden}' +
       // trilha: a do satélite no lugar da do mapa dos municípios (mesmo desenho); a legenda some no município, como lá
@@ -459,10 +539,47 @@
       '.st-semfr .leaflet-st-veu-pane,.st-semfr .leaflet-st-cont-pane{display:none}' +
       '.st-aviso,.st-mun,.st-balao{color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.82));' +
       'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));font:500 var(--t-sm,13px)/1.35 var(--f-body,sans-serif)}' +
-      // a legenda (no canto de baixo; a altura que sobra embaixo da coluna de cima, lgsMax)
-      '.st-aviso{display:grid;gap:5px;max-width:100%;max-height:var(--st-lgs-max,60svh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;' +
-      'padding:7px 12px;border-radius:var(--r2,10px)}' +
-      '.st-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;min-height:max-content}.st-leg:empty{display:none}' +
+      '.st-aviso,.st-mun{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      // a legenda (no canto de baixo; a altura que sobra embaixo da coluna de cima, lgsMax): o vidro dos cartões de cima,
+      // uma seção por camada (título curto, o que mostra, fichas numa grade de 2 ou 3 colunas: a cor, o nome e o número)
+      '.st-aviso{--lg-mute:rgb(243 244 244 / .64);position:relative;display:block;box-sizing:border-box;width:fit-content;min-width:min(250px,100%);max-width:100%;max-height:var(--st-lgs-max,60svh);overflow:auto;' +
+      'overscroll-behavior:contain;scrollbar-width:thin;padding:6px;border-radius:var(--r2,10px)}' +
+      '.st-aviso[hidden],.st-mun[hidden]{display:none}' +
+      '.st-leg{display:grid;gap:5px;min-width:0}.st-leg:empty{display:none}' +
+      '.lg-s{display:grid;gap:2px;min-width:0}.lg-s+.lg-s{padding-top:5px;border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12))}' +
+      '.lg-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:26px;padding:0 4px}.st-leg>.lg-s:first-child>.lg-h{padding-right:30px}' +
+      '.lg-h b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
+      '.lg-sub{min-width:0;font:500 11.5px/1.25 var(--f-body,sans-serif);color:var(--lg-mute)}' +
+      '.lg-g{display:grid;grid-template-columns:repeat(3,118px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2) .lg-l{grid-column:span 2}' +
+      '.lg-ctl{display:flex;padding:1px 4px 3px}' +
+      '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:26px;padding:0 6px;border-radius:6px;' +
+      'font:500 12.5px/1.2 var(--f-body,sans-serif);color:var(--vidro-fg,#f3f4f4);cursor:pointer}' +
+      '.st-fa>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.st-fa em{margin-left:auto;padding-left:4px;font:600 11px/1 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums;color:var(--lg-mute);white-space:nowrap}' +
+      '.st-fa i{flex:none;display:block;width:12px;height:4px;border-radius:2px;box-shadow:0 0 0 1px rgb(0 0 0 / .6)}' +
+      'button.st-fa:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}' +
+      '.st-fa[aria-pressed="false"]{color:var(--lg-mute)}.st-fa[aria-pressed="false"] i{opacity:.3}.st-fa[aria-pressed="false"]>span{text-decoration:line-through}' +
+      '.st-semreg{cursor:default}.lg-carrega{grid-column:1/-1;color:var(--lg-mute);font-style:italic}' +
+      '.st-fa i.los{width:8px;height:8px;border-radius:1px;transform:rotate(45deg);margin:0 2px;box-shadow:0 0 0 1px #fff,0 0 0 2px #0b0f14}' +
+      '.st-fa i.bol{width:9px;height:9px;border-radius:50%;margin:0 1px;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgb(0 0 0 / .35)}' +
+      '.st-fa i.selo{width:11px;height:11px;border-radius:3px;background:var(--alerta,#b91c1c);box-shadow:0 0 0 1.5px #fff}' +
+      '.st-fa i.trac{background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px);box-shadow:none}' +
+      '.st-fa i.pont{height:5px;background:radial-gradient(circle,#fff 2px,transparent 2.5px) 0 50%/6px 100% repeat-x;box-shadow:none}' +
+      // a NAE com os ramais: caixa de marcar (a das camadas no Menu do mapa do alimentador, .ctl-l2)
+      '.st-fa.st-chk[aria-pressed="false"]{color:var(--vidro-fg,#f3f4f4)}.st-fa.st-chk[aria-pressed="false"]>span{text-decoration:none}' +
+      '.st-fa.st-chk::before{content:"";flex:none;display:grid;place-items:center;width:13px;height:13px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:3px;font:700 10px/1 var(--f-body,sans-serif)}' +
+      '.st-fa.st-chk[aria-pressed="true"]::before{content:"✓";background:var(--vidro-fg,#f3f4f4);border-color:var(--vidro-fg,#f3f4f4);color:#0b0f14}' +
+      // Faixa: o seletor Por ano | Vencimento, à direita do título (o desenho da fileira das camadas, em ponto menor)
+      '.st-vfx{display:inline-flex;padding:2px;gap:2px;border-radius:7px;background:rgb(255 255 255 / .08)}' +
+      '.st-vfx button{all:unset;cursor:pointer;padding:4px 8px;border-radius:5px;font:600 11px/1.2 var(--f-body,sans-serif);color:var(--vidro-fg,#f3f4f4)}' +
+      '.st-vfx button:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}.st-vfx button[aria-pressed="true"]{background:var(--accent,#f08a5d);color:var(--on-accent,#14181b)}' +
+      '.st-vfx button:focus-visible,.st-fa:focus-visible,.lg-min:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+      // recolher a legenda: ficam os títulos
+      '.lg-min{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:none;color:var(--vidro-fg,#f3f4f4);cursor:pointer}' +
+      '.lg-min[hidden]{display:none}.lg-min:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}' +
+      '#mapa-to .lg-min svg{display:block;width:14px;height:14px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}' +
+      '.lg-fechada .lg-min svg{transform:rotate(180deg)}.lg-fechada .lg-g{display:none}.lg-fechada .lg-s+.lg-s{padding-top:3px}' +
+      '@media (pointer:coarse){.st-fa{min-height:30px}.lg-min{width:32px;height:32px;top:3px;right:3px}.st-vfx button{padding:7px 9px}}' +
       '.st-cams{display:flex;gap:2px;max-width:100%;padding:2px;overflow-x:auto;scrollbar-width:none;background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
       'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35))}.st-cams[hidden]{display:none}' +
       '.st-cams button{flex:none;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--vidro-fg,#f3f4f4);font:600 var(--t-xs,12px)/1 var(--f-body,sans-serif);white-space:nowrap;cursor:pointer}' +
@@ -472,35 +589,6 @@
       '.st-cams .st-cc{display:none}@media (max-width:540px){.st-cams{gap:0}.st-cams button{padding:0 5px}.st-cams .st-cl{display:none}.st-cams .st-cc{display:inline}}' +
       // (no celular a coluna para antes do Tela cheia: a fileira inteira cabe com o nome um pouco menor)
       '@media (max-width:420px){.st-cams button{padding:0 4px;font-size:11px}}' +
-      '.st-aviso.st-larga{width:min(470px,100%)}' +
-      // uma seção da legenda por camada ligada (a de cima pinta as linhas; as outras, os pontos)
-      '.st-leg .st-sec{flex:none;width:100%;box-sizing:border-box;margin-top:3px;padding-top:5px;border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12));font:700 var(--t-xs,12px)/1.2 var(--f-body,sans-serif);color:var(--muted,#9aa4ab)}' +
-      '.st-leg .st-sec small{font-weight:500;margin-left:6px}' +
-      '.st-fa i.los{width:9px;height:9px;border-radius:1px;transform:rotate(45deg);margin:0 7px 0 3px;box-shadow:0 0 0 1px #fff,0 0 0 2px #0b0f14}' +
-      // a NAE com os ramais: caixa de marcar (a das camadas no Menu do mapa do alimentador, .ctl-l2)
-      '.st-fa.st-chk{gap:6px}.st-fa.st-chk[aria-pressed="false"]{opacity:.85;text-decoration:none}' +
-      '.st-fa.st-chk::before{content:"";flex:none;display:grid;place-items:center;width:14px;height:14px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:3px;font:700 11px/1 var(--f-body,sans-serif)}' +
-      '.st-fa.st-chk[aria-pressed="true"]::before{content:"✓";background:var(--vidro-fg,#f3f4f4);border-color:var(--vidro-fg,#f3f4f4);color:#0b0f14}' +
-      '.st-fa i.bol{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0 / .3)}' +
-      '.st-fa i.selo{width:auto;height:auto;padding:0 4px;border-radius:7px;background:var(--alerta,#b91c1c);color:#fff;font:700 10px/14px var(--f-mono,monospace);font-style:normal;box-shadow:0 0 0 1.5px #fff}' +
-      '.st-aviso[hidden],.st-mun[hidden]{display:none}' +
-      '.st-aviso b{font:700 var(--t-xs,12px)/1 var(--f-display,sans-serif);letter-spacing:.12em;text-transform:uppercase}' +
-      '.st-aviso i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}' +
-      '.st-aviso .st-tecla{color:var(--muted,#9aa4ab);font-size:var(--t-xs,12px)}' +
-      // visão Limpeza: o km de cada situação ao lado do nome
-      '.st-aviso .st-fx em{margin-left:6px;font:600 var(--t-xs,12px)/1 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums;opacity:.85}' +
-      // vista Por ano: o seletor Por ano / Vencimento, os anos (liga/desliga), criadas e pendentes; as etiquetas das OS (as da
-      // camada Faixa) e o nome do trecho sem OS (no município)
-      '.st-vfx{display:inline-flex;border:1px solid var(--vidro-borda,rgba(255,255,255,.16));border-radius:var(--r1,6px);overflow:hidden}' +
-      '.st-vfx button{all:unset;cursor:pointer;padding:4px 9px;font:600 var(--t-xs,12px)/1.2 var(--f-body,sans-serif)}.st-vfx button[aria-pressed="true"]{background:var(--vidro-fg,#f3f4f4);color:var(--vidro,#111)}' +
-      '.st-vfx button:focus-visible,.st-fa:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
-      '.st-aviso.st-fxl{width:min(470px,100%)}.st-aviso.st-fxl .st-n,.st-aviso.st-larga .st-n{flex-basis:100%}' +
-      '.st-anos{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}' +
-      '.st-fa{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:24px;padding:0 3px;border-radius:4px;font:500 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}' +
-      'button.st-fa:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}.st-fa[aria-pressed="false"]{opacity:.45;text-decoration:line-through}.st-semreg{cursor:default}' +
-      '.st-fa i{box-shadow:0 0 0 1px #000}.st-fa em{margin-left:5px;font:600 var(--t-xs,12px)/1 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums;opacity:.85}' +
-      '.st-aviso .st-fa i.trac{background:repeating-linear-gradient(90deg,#fff 0 5px,transparent 5px 9px);box-shadow:none}' +
-      '.st-aviso .st-fa i.pont{background:radial-gradient(circle,#fff 2.5px,transparent 3px) 0 50%/7px 100% repeat-x;height:6px;box-shadow:none}' +
       '.st-os{position:relative;display:inline-flex;align-items:baseline;gap:6px;transform:translate(-50%,-140%);white-space:nowrap;pointer-events:none;' +
       'font:700 12.5px/1 var(--f-mono,monospace);color:#111;background:var(--c);padding:5px 8px;border-radius:6px;border:2px solid #0b0f14;box-shadow:0 2px 6px #0008}' +
       '.st-os::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#0b0f14;border-bottom:0}' +
@@ -508,7 +596,7 @@
       '.st-os em{font:700 11px var(--f-body,sans-serif);font-style:normal;background:#0b0f14;color:#fff;padding:2px 5px;border-radius:4px;margin:-2px 0 -2px -4px}' +
       '.st-trn{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;padding:2px 5px;border-radius:4px;' +
       'background:rgb(11 15 20 / .72);color:#f3f4f4;font:600 11px/1.2 var(--f-mono,monospace)}.st-trn small{font:500 10px var(--f-body,sans-serif);opacity:.75;margin-left:4px}' +
-      '@media (max-width:640px){.st-os{font-size:11px;padding:4px 6px;gap:4px}.st-os small,.st-os em{font-size:10px}.st-aviso .st-anos{gap:0 6px}.st-fa{min-height:22px;font-size:12px}}' +
+      '@media (max-width:640px){.st-os{font-size:11px;padding:4px 6px;gap:4px}.st-os small,.st-os em{font-size:10px}}' +
       '.st-balao .st-fx-t{display:flex;align-items:center;gap:6px;color:var(--cartao-fg,#f2f3f2)}.st-balao .st-fx-t i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0 / .5)}' +
       // cartão do município aberto (o nome, o resumo, o link da página e a lista dos alimentadores)
       '.st-mun{display:grid;gap:5px;width:300px;max-width:100%;padding:11px 12px 12px;border-radius:var(--r2,10px)}' +
@@ -516,19 +604,8 @@
       '.st-mun small{font:400 var(--t-xs,12px)/1.35 var(--f-body,sans-serif);color:var(--cartao-mute,#a9b2b8)}' +
       '.st-sel{margin-left:auto;flex:none;padding:2px 7px;border-radius:5px;background:var(--selo,#b8431f);color:#fff;font:700 var(--t-xs,12px)/1.2 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums}' +
       '.st-mun-x{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:3px}' +
-      '.st-mun-a{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:var(--r1,6px);background:var(--selo,#b8431f);color:#fff;' +
-      'font:600 var(--t-sm,13px)/1 var(--f-body,sans-serif);text-decoration:none;white-space:nowrap}.st-mun-a:hover{filter:brightness(1.12);text-decoration:none}' +
       '.st-mun-p{display:inline-flex;align-items:center;min-height:32px;padding:0 2px;color:var(--cartao-mute,#a9b2b8);font:500 var(--t-xs,12px)/1 var(--f-body,sans-serif);' +
       'text-decoration:underline;text-underline-offset:2px;white-space:nowrap}.st-mun-p:hover{color:var(--vidro-fg,#f3f4f4)}' +
-      '.st-mun-b{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid var(--vidro-borda,rgba(255,255,255,.16));border-radius:var(--r1,6px);' +
-      'background:transparent;color:var(--vidro-fg,#f3f4f4);font:500 var(--t-sm,13px)/1 var(--f-body,sans-serif);cursor:pointer}.st-mun-b:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}' +
-      '#mapa-to .st-mun-b svg{display:block;width:12px;height:12px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}' +
-      '.st-mun-b[aria-expanded="true"] svg{transform:rotate(180deg)}' +
-      '.st-mun-l{display:grid;gap:1px;max-height:min(260px,38svh);margin:2px -6px 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.st-mun-l[hidden]{display:none}' +
-      '.st-al{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 10px;width:100%;padding:6px;border:0;border-radius:var(--r1,6px);' +
-      'background:none;color:var(--vidro-fg,#f3f4f4);text-align:left;font:inherit;cursor:pointer}.st-al:hover,.st-al:focus-visible,.st-al.on{background:var(--vidro-hover,rgba(255,255,255,.1))}' +
-      '.st-al b{font:600 var(--t-sm,13px)/1.2 var(--f-mono,monospace)}.st-al em{grid-column:1;font:400 var(--t-xs,12px)/1.2 var(--f-body,sans-serif);font-style:normal;color:var(--cartao-mute,#a9b2b8)}' +
-      '.st-al .st-sel{grid-row:span 2;grid-column:2}' +
       '.st-sat a:focus-visible,.st-lado :focus-visible,.st-lgs :focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:2px}' +
       // dica do mouse: o "cartão preto" do mapa dos municípios
       '.st-balao{position:absolute;z-index:8;display:grid;gap:1px;padding:8px 11px 9px;border-radius:var(--r1,6px);pointer-events:none;white-space:nowrap;' +
@@ -538,15 +615,16 @@
       '.st-balao b{font:600 var(--t-md,14px)/1.2 var(--f-body,sans-serif)}.st-balao b.cod{font:600 var(--t-sm,13px)/1.2 var(--f-mono,monospace)}' +
       '.st-balao small{display:block;margin-top:3px;font:400 var(--t-xs,12px)/1.35 var(--f-body,sans-serif);color:var(--cartao-mute,#a9b2b8)}' +
       '.st-balao small.c{margin-top:6px;padding-top:6px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16));color:var(--cartao-fg,#f2f3f2);opacity:.75}' +
-      // o mapa do alimentador abrindo por cima (abreAl): o aviso curto embaixo, e o quadro dele (invisível até ficar pronto)
-      '.st-abrindo{position:absolute;left:50%;bottom:16px;z-index:9;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 16px);' +
-      'padding:9px 14px;border:1px solid var(--cartao-borda,rgba(255,255,255,.16));border-radius:var(--r2,10px);background:var(--cartao,#111314);color:var(--cartao-fg,#f2f3f2);' +
-      'font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif);white-space:nowrap;box-shadow:0 10px 24px -8px rgb(0 0 0 / .6);pointer-events:none}.st-abrindo[hidden]{display:none}' +
-      '.st-abrindo i{flex:none;width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--accent,#fde047);animation:st-gira .8s linear infinite}' +
-      '@keyframes st-gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.st-abrindo i{animation:none}}' +
-      'iframe.st-alfr{position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;border:0;margin:0;padding:0;opacity:0;pointer-events:none;background:transparent;color-scheme:normal}' +
-      'iframe.st-alfr.on{opacity:1;pointer-events:auto}' +
-      '@media (prefers-reduced-motion:no-preference){iframe.st-alfr{transition:opacity .18s ease-out}}' +
+      // o ponto marcado pela busca (ponto(): OS, UC ou ativo sem a base GIS): o pino e, em cima, o nome
+      '.st-pino{background:none;border:0}.st-pino i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--accent,#f08a5d);' +
+      'box-shadow:0 0 0 2px #fff,0 0 0 4px rgb(0 0 0 / .45);animation:st-pulsa 1.6s ease-out infinite}' +
+      '.st-pino-c{position:absolute;left:0;bottom:14px;transform:translateX(-50%);display:grid;gap:1px;padding:6px 10px;border-radius:var(--r1,6px);white-space:nowrap;cursor:pointer;' +
+      'background:var(--cartao,#111314);color:var(--cartao-fg,#f2f3f2);border:1px solid var(--cartao-borda,rgba(255,255,255,.16));box-shadow:0 8px 20px -8px rgb(0 0 0 / .6)}' +
+      '.st-pino-c b{font:600 var(--t-sm,13px)/1.2 var(--f-mono,monospace)}.st-pino-c small{font:400 var(--t-xs,12px)/1.3 var(--f-body,sans-serif);color:var(--cartao-mute,#a9b2b8)}' +
+      '@keyframes st-pulsa{0%{box-shadow:0 0 0 2px #fff,0 0 0 4px rgb(0 0 0 / .45),0 0 0 4px rgb(240 138 93 / .6)}100%{box-shadow:0 0 0 2px #fff,0 0 0 4px rgb(0 0 0 / .45),0 0 0 18px rgb(240 138 93 / 0)}}' +
+      '@media (prefers-reduced-motion:reduce){.st-pino i{animation:none}}' +
+      // a linha não abre nada ao clicar (só o balão): sem a mãozinha do Leaflet em cima dela
+      '.st-sat .leaflet-st-linhas-pane .leaflet-interactive{cursor:inherit}' +
       // bandeirinhas (regionais no Tocantins, polos na regional) e nomes dos municípios (polo): o desenho do mapa dos municípios
       '.st-mk{background:none;border:0}.st-band{position:absolute;left:0;top:0;width:0;height:0}' +
       '.st-card{position:absolute;display:grid;justify-items:center;gap:2px;margin:0;padding:5px 12px 6px;border:1px solid var(--cartao-borda,rgba(255,255,255,.16));' +
@@ -559,50 +637,69 @@
       '.st-sat .mt-fio,.st-sat .mt-pino,.st-sat .mt-mn{pointer-events:none}' +
       '@media (max-width:860px){.st-card{padding:4px 9px 5px;gap:3px}.st-card.st-pc{padding:4px 9px 5px;gap:3px}.st-card b{font-size:10.5px;letter-spacing:.06em}.st-card i{font-size:9.5px;padding:1px 5px}}' +
       '.sem-nae .st-card i,.sem-nae .st-sat .mt-mn i,.sem-nae .st-balao .h i,.sem-nae .st-lado .st-sel{display:none}' +
-      // celular: o aviso em coluna, só o nome e as cores (sem teclado; o resto não cabe sem cobrir a ponta norte do estado);
-      // nos níveis, numa linha só (a trilha já diz onde se está)
-      // celular: só a 1ª linha (T1 T2 T3, Fronteira) para antes do Tela cheia; a fileira das camadas, embaixo dele, vai até a
-      // beira (com os alvos de 40 px ela não cabia e o Queimadas ficava cortado)
-      '@media (max-width:640px){.st-lado{left:8px;top:8px;gap:6px;max-width:calc(100% - 16px)}.st-lado>.st-topo{max-width:calc(100% - 48px)}.st-lgs{left:8px;bottom:22px;max-width:calc(100% - 16px)}.st-aviso{padding:6px 10px;gap:4px}.st-leg{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:2px}' +
-      '.st-aviso .st-n,.st-aviso .st-tecla{display:none}.st-lgs.st-niv .st-leg{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}' +
-      '.st-mun{width:auto;padding:9px 10px 10px;gap:4px}.st-mun-h b{font-size:var(--t-lg,17px)}.st-mun-l{max-height:30svh}.st-mun .st-mun-pr{display:none}' +
+      // celular: a coluna de cima para antes do Tela cheia (a fileira das camadas vai até a beira); a legenda na largura
+      // toda, acima do Satélite | Ruas (que no celular fica embaixo à esquerda)
+      '@media (max-width:640px){.st-lado{left:8px;top:8px;gap:6px;max-width:calc(100% - 16px)}.st-lado>.st-topo,.st-lado>.st-olho{max-width:calc(100% - 48px)}' +
+      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}' +
+      '.st-mun{width:auto;padding:9px 10px 10px;gap:4px}.st-mun-h b{font-size:var(--t-lg,17px)}.st-mun .st-mun-pr{display:none}' +
       '.st-sat.leaflet-container .leaflet-control-attribution{font-size:9px}}' +
-      '@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .st-aviso .st-tecla{color:#b9c1c6}}' +
-      ':root[data-theme="light"] .st-aviso .st-tecla{color:#b9c1c6}' +
-      '@media (prefers-reduced-motion:reduce){.st-card,.st-sat .mt-mn,.st-sat .mt-fio,.st-sat .mt-pino{animation:none}.st-mun-b svg{transition:none}}';
+      '@media (prefers-reduced-motion:reduce){.st-card,.st-sat .mt-mn,.st-sat .mt-fio,.st-sat .mt-pino{animation:none}.lg-min svg{transition:none}}';
     document.head.append(css);
   }
 
   // ---------- telas: coluna (aviso e município), balão e trilha ----------
-  let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null;
+  let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null;
+  let t3On = true;                                           // o botão T3 (o desenho do T3 é de rede-t3.js: evento 'argos-cls')
   function poeLado() {
     if (lado) return;
     lado = document.createElement('div');
     lado.className = 'st-lado';
     lado.hidden = true;
+    // a 1ª linha da coluna: o olho da busca (o #ativo de busca-ativo.js, que vem para cá com o satélite: pedido do usuário,
+    // "joga o olho do ARGOS pra dentro dele") e, com a Fronteira, a trilha Tocantins › Regional › Polo › Município
+    olhoEl = document.createElement('div');
+    olhoEl.className = 'st-olho';
+    // Voltar (pedido do usuário: "um botãozinho de voltar do lado esquerdo do olho"): o desenho do olho; um passo atrás de
+    // cada vez (voltar(): o mapa do alimentador, o cartão, o ponto da busca, o nível do mapa; no estado, sai da tela cheia)
+    poeAlcEstilo();
+    const bVolta = document.createElement('button');
+    bVolta.type = 'button';
+    bVolta.className = 'st-volta';
+    bVolta.title = 'Voltar (Esc)';
+    bVolta.setAttribute('aria-label', 'Voltar');
+    bVolta.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>';
+    bVolta.addEventListener('click', () => { if (!voltar()) bVolta.blur(); });
+    olhoEl.append(bVolta);
     lgs = document.createElement('div');
     lgs.className = 'st-lgs';
     lgs.hidden = true;
     aviso = document.createElement('div');
     aviso.className = 'st-aviso';
-    // T1 T2 T3 (os botões de classe do mapa do alimentador: ligam e desligam a classe das linhas em todas as camadas; o
-    // satélite não tem o T3)
+    // T1 T2 T3 (os botões de classe do mapa do alimentador: ligam e desligam a classe das linhas em todas as camadas). O T3
+    // (os ramais) é desenhado por rede-t3.js: o botão só diz (evento 'argos-cls' {c: 'T3', on}); começa ligado
     clsCard = document.createElement('div');
     clsCard.className = 'st-cls';
     clsCard.setAttribute('role', 'group');
     clsCard.setAttribute('aria-label', 'Classes das linhas');
     clsCard.hidden = true;
-    clsCard.innerHTML = ['T1', 'T2'].map(c => `<button type="button" data-c="${c}" aria-pressed="true" style="--c:${COR[c]}" title="Mostrar ou esconder ${c}">${c}</button>`).join('') +
-      '<button type="button" data-c="T3" aria-disabled="true" style="--c:#facc15" title="T3 só no mapa do alimentador">T3</button>';
+    clsCard.innerHTML = ['T1', 'T2', 'T3'].map(c => `<button type="button" data-c="${c}" aria-pressed="true" style="--c:${COR[c]}" title="Mostrar ou esconder o ${c}${c === 'T3' ? ' (os ramais)' : ''}">${c}</button>`).join('');
     clsCard.addEventListener('click', e => {
       const b = e.target.closest('button[data-c]');
-      if (!b || b.getAttribute('aria-disabled') === 'true' || estado !== 'on') return;
+      if (!b || estado !== 'on') return;
       const c = b.dataset.c;
+      if (c === 'T3') {
+        t3On = !t3On;
+        b.setAttribute('aria-pressed', String(t3On));
+        document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'T3', on: t3On } }));
+        poeAviso(legenda());                               // (o cartão Rede diz as classes ligadas)
+        return;
+      }
       if (clsOff.has(c)) clsOff.delete(c); else clsOff.add(c);
       b.setAttribute('aria-pressed', String(!clsOff.has(c)));
       realca(null);
       estilizaLinhas();
       pontos.pede();
+      poeAviso(legenda());
     });
     // a fileira das camadas (no cartão dela, embaixo do T1 T2 T3; aparece com o mapa pronto)
     camsEl = document.createElement('div');
@@ -625,11 +722,26 @@
     legEl.className = 'st-leg';
     legEl.setAttribute('role', 'status');
     aviso.append(legEl);
+    // recolher / mostrar as fichas da legenda (fica o título de cada seção)
+    const bMin = document.createElement('button');
+    bMin.type = 'button';
+    bMin.className = 'lg-min';
+    bMin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    bMin.addEventListener('click', () => {
+      legMin = !legMin;
+      lsSet('st-leg-min', legMin ? '1' : '0');
+      aviso.classList.toggle('lg-fechada', legMin);
+      bMin.setAttribute('aria-expanded', String(!legMin));
+      bMin.setAttribute('aria-label', legMin ? 'Mostrar a legenda' : 'Recolher a legenda');
+      lgsMax();
+    });
+    aviso.append(bMin);
     // visão Limpeza: o seletor Por ano / Vencimento e, na vista Por ano, cada ano, criadas e pendentes (liga/desliga); nas
     // outras camadas, os anos e as situações (liga/desliga) e a NAE com os ramais
     legEl.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.lgi) { notaOs = !notaOs; poeAviso(legenda()); const f = legEl.querySelector('[data-lgi]'); if (f) f.focus({ preventScroll: true }); return; }
       const tinha = document.activeElement === b;
       let foco;
       const troca1 = (S, k) => { if (S.has(k)) S.delete(k); else S.add(k); };
@@ -669,16 +781,32 @@
     const topo = document.createElement('div');
     topo.className = 'st-topo';
     topo.append(clsCard, frCard);
-    lado.append(topo, camsEl, cartaoMun);
+    lado.append(olhoEl, topo, camsEl, cartaoMun);
     lgs.append(aviso);
     caixa.append(lado, lgs);
   }
   // a altura da legenda: o que sobra embaixo da coluna de cima (no celular, no máximo 40% da caixa)
   function lgsMax() {
     if (!lgs || !lado) return;
-    const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = celular() ? 22 : 12;
+    const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = parseFloat(getComputedStyle(lgs).bottom) || 12;
     const m = Math.max(90, h - pe - base - 10);
     lgs.style.setProperty('--st-lgs-max', Math.round(celular() ? Math.min(m, Math.max(140, h * 0.4)) : m) + 'px');
+    // e a lista da busca (presa ao olho) vai até o pé do mapa
+    if (olhoEl && !lado.hidden) lado.style.setProperty('--st-res-max', Math.round(Math.max(160, h - (lado.offsetTop + olhoEl.offsetTop + olhoEl.offsetHeight) - 22)) + 'px');
+  }
+  // o olho da busca (o form#ativo de busca-ativo.js) dentro do mapa, na 1ª linha da coluna, com o satélite; sem ele, de
+  // volta à barra de cima (a do mapa dos municípios). Com o olho no mapa a barra sai (st-sembarra, site.css: a legenda das
+  // visões do mapa dos municípios não vale no satélite, que tem a dele, e a trilha também está na coluna) e o mapa fica com
+  // a altura toda. Quem digitava continua no campo
+  function olhoNoMapa(sim) {
+    poeLado();
+    alvo.classList.toggle('st-sembarra', sim);
+    if (sim) lado.hidden = false;
+    const form = document.getElementById('ativo'), dest = sim ? olhoEl : barra;
+    if (!form || !dest || (form.parentNode === dest && dest.firstElementChild === form)) return;
+    const f = form.contains(document.activeElement) ? document.activeElement : null;
+    dest.prepend(form);
+    if (f && f.isConnected && document.activeElement !== f) f.focus({ preventScroll: true });
   }
   function sincFr() {                                       // o botão como está a escolha
     if (!frBt) return;
@@ -686,32 +814,107 @@
     frBt.setAttribute('aria-pressed', String(fronteira));
     if (estado === 'on') frBt.removeAttribute('aria-disabled'); else frBt.setAttribute('aria-disabled', 'true');
   }
+  // ---------- legenda (pedido do usuário: "compacta e bonita, no mesmo padrão dos cartões de cima") ----------
+  // Um cartão de vidro no canto de baixo à esquerda, uma seção por camada ligada (a de cima é a que pinta as linhas; as
+  // outras, os pontos), cada uma com o título curto (o nome da fileira das camadas), uma linha fina do que ela mostra e as
+  // fichas numa grade: a cor, o nome e o número (km ou contagem do nível aberto). As fichas que são botões ligam e
+  // desligam (anos, situações, criadas/pendentes); as outras só dizem. O botão no canto recolhe as fichas (fica o título;
+  // a escolha fica guardada, st-leg-min). Sem camada: só a rede (os botões T1 T2 T3 lá em cima já têm as cores)
+  const TECLA0 = `Esc volta um passo · ${MAC ? '⌘S' : 'Ctrl+S'} volta ao mapa dos municípios`, TECLA1 = `Esc sobe um nível · ${MAC ? '⌘S' : 'Ctrl+S'} volta ao mapa dos municípios`;
+  let legMin = lsGet('st-leg-min') === null ? null : lsGet('st-leg-min') === '1';   // (sem escolha guardada: no celular começa recolhida)
+  const kmC = m => (m >= 99950 ? NF0.format(Math.round(m / 1000)) : NF1.format(m / 1000));   // (km, curto: sem a casa decimal de 100 km para cima; a unidade vai no subtítulo)
+  // uma ficha: {k: o data-* do botão (sem k, só diz), v, on, cor (fundo do i), cls (do i), nome, num, dica}
+  const ficha = o => {
+    const i = o.ic || `<i${o.cls ? ` class="${o.cls}"` : ''}${o.cor ? ` style="background:${o.cor}"` : ''} aria-hidden="true"></i>`;
+    const corpo = `${i}<span>${o.nome}</span>${o.num !== undefined && o.num !== '' ? `<em>${o.num}</em>` : ''}`;
+    // (nome e número que não cabem numa coluna de 118 px: a ficha ocupa duas, sem cortar o texto)
+    const lg = String(o.nome).length * 7.4 + String(o.num === undefined ? '' : o.num).length * 7 + 38 > 118 ? ' lg-l' : '';
+    if (!o.k) return `<span class="st-fa st-semreg${lg}"${o.dica ? ` title="${esc(o.dica)}"` : ''}>${corpo}</span>`;
+    return `<button type="button" class="st-fa${lg}" data-${o.k}="${esc(o.v)}" aria-pressed="${!!o.on}" title="${esc(o.dica || 'Mostrar ou esconder')}">${corpo}</button>`;
+  };
+  // uma seção: título, o que mostra, um controle embaixo do título (o seletor da Faixa) e as fichas (cols: 2 colunas fixas)
+  const secao = (tit, sub, fichas, ctl, cols) => `<section class="lg-s"><header class="lg-h"><b>${tit}</b>${sub ? `<span class="lg-sub">${sub}</span>` : ''}</header>` +
+    (ctl ? `<div class="lg-ctl">${ctl}</div>` : '') + (fichas ? `<div class="lg-g${cols ? ' c' + cols : ''}">${fichas}</div>` : '') + '</section>';
+  const carregaFicha = (tipo, nome) => `<span class="st-fa st-semreg lg-carrega">${ERRO[tipo] === 'falhou' ? `${nome} não carregou` : `carregando ${nome}…`}</span>`;
   function poeAviso(html) {
     poeLado();
-    aviso.classList.toggle('st-fxl', html.includes('st-vfx'));
-    aviso.classList.toggle('st-larga', html.includes('st-sec') || html.includes('st-anos'));
+    if (legMin === null) legMin = celular();
     legEl.innerHTML = html;
     aviso.hidden = !html;
     lgs.hidden = !html;
+    aviso.classList.toggle('lg-fechada', legMin);
+    aviso.title = niv.reg ? TECLA1 : TECLA0;
+    const bm = aviso.querySelector(':scope > .lg-min');
+    if (bm) { bm.setAttribute('aria-expanded', String(!legMin)); bm.setAttribute('aria-label', legMin ? 'Mostrar a legenda' : 'Recolher a legenda'); bm.hidden = !legEl.querySelector('.lg-g'); }
     sincFr();
     sincCams();
     lado.hidden = false;
     lgsMax();
   }
+  const avisoSimples = txt => secao('Satélite', esc(txt));
+  let camsDitas = null;
   function sincCams() {                                     // a fileira como estão as camadas
+    avisaCams();
     if (!camsEl) return;
     camsEl.hidden = clsCard.hidden = !map || (estado !== 'on' && estado !== 'abrindo');
-    clsCard.querySelectorAll('button[data-c]:not([aria-disabled])').forEach(b => b.setAttribute('aria-pressed', String(!clsOff.has(b.dataset.c))));
+    clsCard.querySelectorAll('button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === 'T3' ? t3On : !clsOff.has(b.dataset.c))));
     camsEl.querySelectorAll('button[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(cams.has(b.dataset.cam))));
   }
-  const TECLA0 = `${MAC ? '⌘S' : 'Ctrl+S'} ou Esc volta`, TECLA1 = `Esc sobe um nível · ${MAC ? '⌘S' : 'Ctrl+S'} volta`;
+  // as camadas mudaram: o evento 'argos-sat-cams' {cams} (uma vez por mudança, na ordem da fileira)
+  function avisaCams() {
+    const l = CAMS.map(c => c.id).filter(id => cams.has(id)), k = l.join(',');
+    if (k === camsDitas) return;
+    camsDitas = k;
+    document.dispatchEvent(new CustomEvent('argos-sat-cams', { detail: { cams: l } }));
+  }
   // km de cada situação da faixa (na ordem de SIT) no nível aberto: a soma dos municípios dele (no Tocantins, todos)
+  // (a situação é a de cada pedaço, sitPedacos: no estado, a soma pronta; num nível, a soma dos municípios dele, com cada
+  // pedaço repartido pelos municípios por onde passa, sitMun)
   function kmFaixa() {
     const t = [0, 0, 0, 0];
-    if (!F) return t;
-    const a = areaDe(niv), cods = !a ? Object.keys(F.muns) : a.tipo === 'mun' ? [a.m.cod] : a.ms.map(m => m.cod);
-    for (const c of cods) { const v = F.muns[c]; if (v) for (let i = 0; i < 4; i++) t[i] += v[i]; }
+    if (!F || !F.sitTot) return t;
+    const a = areaDe(niv);
+    if (!a) return F.sitTot.slice();
+    const S = sitMun(), cods = a.tipo === 'mun' ? [a.m.cod] : a.ms.map(m => m.cod);
+    for (const c of cods) { const v = S[c]; if (v) for (let i = 0; i < 4; i++) t[i] += v[i]; }
     return t;
+  }
+  // m de cada situação por município: cada segmento de cada pedaço vai ao município do meio dele (munEm; o último achado é
+  // testado primeiro), na proporção do comprimento (o total do pedaço é o m dele). Feito uma vez, na 1ª vez que um nível
+  // pede (precisa da divisão D)
+  function sitMun() {
+    if (F.sitMunC) return F.sitMunC;
+    const S = {}, cosLat = Math.cos(-10 * Math.PI / 180);
+    let ult = null;
+    const mun = (la, lo) => {
+      const x = PA * lo + PB, y = PC * la + PD;
+      if (ult && dentro(D.mun[ult.cod], x, y)) return ult;
+      const m = munEm(L.latLng(la, lo));
+      if (m) ult = m;
+      return m;
+    };
+    const poe = (cod, i, m) => { const v = S[cod] || (S[cod] = [0, 0, 0, 0]); v[i] += m; };
+    const reparte = (ls, i, total) => {
+      const por = new Map();
+      let soma = 0;
+      for (const l of ls) for (let j = 1; j < l.length; j++) {
+        const a = l[j - 1], b = l[j], d = Math.hypot((b[0] - a[0]), (b[1] - a[1]) * cosLat);
+        if (!d) continue;
+        const m = mun((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (!m) continue;
+        por.set(m.cod, (por.get(m.cod) || 0) + d); soma += d;
+      }
+      if (soma) por.forEach((d, cod) => poe(cod, i, total * d / soma));
+    };
+    for (const a of F.als) for (const t of a.tr) {
+      if (!t.pec.length) {
+        const i = SIT.indexOf(t.sitV);
+        if (t.ls.length) reparte(t.ls, i, t.m); else if (t.pt) { const m = mun(t.pt[0], t.pt[1]); if (m) poe(m.cod, i, t.m); }
+        continue;
+      }
+      for (const pc of t.pec) reparte(pc.ls, SIT.indexOf(pc.sit), pc.m);
+    }
+    return (F.sitMunC = S);
   }
   // vista Por ano: m de cada ano (o mais recente de cada vão), sem registro, criadas (c) e pendentes (p) no nível aberto
   function kmAno() {
@@ -722,76 +925,96 @@
     return t;
   }
   const seletorFx = () => `<span class="st-vfx" role="group" aria-label="Vista da limpeza de faixa">` +
-    `<button type="button" data-vfx="ano" aria-pressed="${vistaFx === 'ano'}">Por ano</button><button type="button" data-vfx="sit" aria-pressed="${vistaFx === 'sit'}">Vencimento</button></span>`;
+    `<button type="button" data-vfx="ano" aria-pressed="${vistaFx === 'ano'}" title="Cada vão pelo ano da limpeza mais recente">Por ano</button>` +
+    `<button type="button" data-vfx="sit" aria-pressed="${vistaFx === 'sit'}" title="Cada vão pela situação: última limpeza + prazo da classe (T1 3 anos, T2 4 anos)">Vencimento</button></span>`;
   // as seções da legenda de cada camada ligada: a de cima é a que pinta as linhas (dono); as outras, os pontos
   function legenda() {
-    const tecla = `<span class="st-tecla">${niv.reg ? TECLA1 : TECLA0}</span>`, d = dono();
+    const d = dono();
     let h = d === 'faixa' ? legFaixa() : d === 'insp' ? legInsp() : d === 'nae' ? legNae() : legRede(d === 'neutro');
+    if (cams.has('faixa')) h += legOs();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
     if (d !== 'nae' && cams.has('nae')) h += legNae(true);
     if (cams.has('imn')) h += legMnt();
     if (cams.has('man')) h += legMan();
     if (cams.has('fogo')) h += legFogo();
-    return h + tecla;
+    return h;
   }
+  const SIT_CURTO = { dia: 'Em dia', vence: 'Vence em 1 ano', vencida: 'Vencida', sem: 'Sem registro' };
+  const MN_CURTO = { venc: 'Vencidas', pend: 'No prazo', fora: 'Exec. fora do prazo', exec: 'Exec. no prazo' };
+  const naoCarregou = nome => `<span class="st-fa st-semreg lg-carrega">${nome} não carregou</span>`;
   function legFaixa() {
     if (vistaFx === 'ano') {
-      const pronta = ativo === conjA && F, k = kmAno();
-      const n = pronta ? `Limpeza de faixa · T1 e T2 · por ano da última limpeza` : conjA.erro ? 'a limpeza de faixa não carregou' : 'carregando a limpeza de faixa…';
-      const anos = pronta ? F.anos.filter(a => k[a] > 0) : [];
-      return `<b>Satélite</b><span class="st-n">${n}</span>` + seletorFx() + (pronta ? '<span class="st-anos">' +
-        anos.map(a => `<button type="button" class="st-fa" data-ano="${a}" aria-pressed="${!anosOff.has(a)}" title="Mostrar/esconder ${a}"><i style="background:${corAno(a)}"></i>${a}<em>${kmTxt(k[a])}</em></button>`).join('') +
+      const pronta = ativo === conjA && F, k = kmAno(), sub = 'km de T1/T2 pelo ano da última limpeza' + onde();
+      if (!pronta) return secao('Faixa', sub, conjA.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
+      const anos = F.anos.filter(a => k[a] > 0);
+      return secao('Faixa', sub,
+        anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o que foi limpo em ${a}` })).join('') +
+        ficha({ cor: FUNDOCOR, nome: 'Sem registro', num: kmC(k.sem || 0), dica: 'Vãos sem limpeza registrada (pendentes)' }) +
         [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k[x] > 0).map(([x, nome, cls]) =>
-          `<button type="button" class="st-fa" data-nx="${x}" aria-pressed="${nexeOn.has(x)}" title="Mostrar/esconder as OS ${nome.toLowerCase()}"><i class="${cls}"></i>${nome}<em>${kmTxt(k[x])}</em></button>`).join('') +
-        `<span class="st-fa st-semreg"><i style="background:${FUNDOCOR}"></i>sem registro (pendente)<em>${kmTxt(k.sem || 0)}</em></span></span>` : '');
+          ficha({ k: 'nx', v: x, on: nexeOn.has(x), cls, nome, num: kmC(k[x]), dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` })).join(''),
+        seletorFx());
     }
     const pronta = ativo === conjF && F, k = kmFaixa();
-    const n = pronta ? `Limpeza de faixa · T1 e T2${F.hoje ? ' · situação em ' + dataBr(F.hoje) : ''}` : conjF.erro ? 'a limpeza de faixa não carregou' : 'carregando a limpeza de faixa…';
-    return `<b>Satélite</b><span class="st-n">${n}</span>` + seletorFx() + (pronta ? SIT_LEG.map(x => `<span class="st-fx" data-sit="${x}"><i style="background:${SIT_COR[x]}"></i>` +
-      `${SIT_NOME[x]}<em>${kmTxt(k[SIT.indexOf(x)])}</em></span>`).join('') : '');
+    const sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
+    if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
+    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: SIT_NOME[x] })).join(''), seletorFx(), 2);
+  }
+  // OS de limpeza de faixa (os quadradinhos de perto) e o "i" com a regra do que conta como OS de faixa
+  let notaOs = false, osZq = null;
+  function legOs() {
+    const R = OSF && OSF.regra, i = '<button type="button" class="lg-i" data-lgi="1" aria-expanded="' + notaOs + '" title="Que OS entram aqui">i</button>';
+    const nota = `<p class="lg-nota"${notaOs ? '' : ' hidden'}>Só OS de limpeza de faixa (esquema MC - LIMPEZA DE FAIXA RD/LD, não canceladas). ` +
+      'Saem as de descrição padrão de inspeção ("VEGETAÇÃO > LIMPEZA DE FAIXA > …")' + (R ? ` (${NF0.format(R.insp)})` : '') + '. Contam as que trazem km + ativo início e fim' +
+      (R ? ` (${NF0.format(R.km)})` : '') + ' ou "até o final do ramal"' + (R ? ` (${NF0.format(R.ramal)})` : '') +
+      '. Quem criou a OS não consta na OS_STATUS (sem o duplo check por nome): as demais seguem a premissa anterior (esquema de faixa)' + (R ? ` (${NF0.format(R.prem)}, marcadas "premissa")` : '') +
+      `. Executadas desde 2022 e todas as abertas.${OSF && OSF.gerado ? ' Gerado em ' + esc(OSF.gerado) + '.' : ''}</p>`;
+    if (!map || map.getZoom() < Z_OS) return secao('OS de faixa ' + i, `aproxime para ver as OS (executadas e abertas)`, nota);
+    if (!OSF) return secao('OS de faixa ' + i, 'no ponto de início de cada OS', ERRO.osf === 'falhou' ? naoCarregou('as OS de faixa') : carregaFicha('', 'as OS de faixa') + nota);
+    let ex = 0, ab = 0;
+    const b = map.getBounds();
+    for (const o of OSF.os) if (o.ll && b.contains(o.ll)) { if (o.aberta) ab++; else ex++; }
+    return secao('OS de faixa ' + i, 'no ponto de início · nesta vista', ficha({ cls: 'osq', cor: corAno(new Date().getFullYear()), nome: 'Executadas', num: NF0.format(ex), dica: 'Na cor do ano da execução' }) +
+      ficha({ cls: 'osa', nome: 'Abertas', num: NF0.format(ab), dica: 'Criadas, programadas, despachadas e a reprogramar' }) + nota, '', 2);
   }
   function legRede(neutro) {
     let n = '';
-    if (!niv.reg) n = ativo === conjR && nLinhas ? `${nLinhas.toLocaleString('pt-BR')} alimentadores` : 'carregando as linhas…';
-    else if (!niv.mun && escopo) n = `${nAls(escopo.size)} ${niv.pol ? 'no polo' : 'na regional'}`;
-    return `<b>Satélite</b>${n ? `<span class="st-n">${n}</span>` : ''}` + (neutro ? `<span><i style="background:${FUNDOCOR}"></i>T1 e T2</span>`
-      : `<span><i style="background:${COR.T1}"></i>T1</span><span><i style="background:${COR.T2}"></i>T2</span>`);
+    // (as classes ligadas no T1 T2 T3; o T3 é desenhado por rede-t3.js)
+    const cl = ['T1', 'T2', 'T3'].filter(c => (c === 'T3' ? t3On : !clsOff.has(c))).join('/') || 'nenhuma classe ligada';
+    if (!niv.reg) n = ativo === conjR && nLinhas ? `${NF0.format(nLinhas)} alimentadores · ${cl}` : 'carregando as linhas…';
+    else if (escopo) n = `${nAls(escopo.size)} ${niv.mun ? 'no município' : niv.pol ? 'no polo' : 'na regional'} · ${cl}`;
+    return secao('Rede', n, neutro ? ficha({ cor: FUNDOCOR, nome: 'T1 e T2', dica: 'As linhas ficam neutras com só camadas de pontos ligadas' }) : '');
   }
   // o que entra na conta da legenda: os alimentadores do nível aberto (no Tocantins, todos)
   const noEscopo = cod => !escopo || escopo.has(cod);
-  const onde = () => (!niv.reg ? '' : niv.mun ? ' · alimentadores do município' : niv.pol ? ' · alimentadores do polo' : ' · alimentadores da regional');
-  const carregando = (tipo, nome) => (ERRO[tipo] === 'falhou' ? `${nome} não carregou` : `carregando ${nome}…`);
-  const sec = (t, sub) => `<span class="st-sec">${t}${sub ? ` <small>${sub}</small>` : ''}</span>`;
+  const onde = () => (!niv.reg ? '' : niv.mun ? ' · no município' : niv.pol ? ' · no polo' : ' · na regional');
   function legInsp(borda) {
     const I = DADOS.inspecao, pronta = !!I && (borda ? ativoX === conjB : ativo === conjI);
-    const tit = 'Inspeção' + (borda ? ' (borda por baixo da Faixa)' : ' · T1 e T2 · por ano da inspeção mais recente');
-    const cab = borda ? sec(tit) : `<b>Satélite</b><span class="st-n">${pronta ? tit + onde() : carregando('inspecao', 'a inspeção')}</span>`;
-    if (!pronta) return borda ? cab + `<span class="st-fa st-semreg">${carregando('inspecao', 'a inspeção')}</span>` : cab;
+    const sub = borda ? 'km · borda por baixo da Faixa' : 'km de T1/T2 pelo ano da inspeção mais recente' + onde();
+    if (!pronta) return secao('Inspeção', sub, carregaFicha('inspecao', 'a inspeção'));
     const k = {};
     for (const a of I.als) if (noEscopo(a.cod)) for (const p of a.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m;
-    return cab + '<span class="st-anos">' + I.anos.filter(a => k[a] > 0).map(a => `<button type="button" class="st-fa" data-ia="${a}" aria-pressed="${!inspOff.has(a)}" ` +
-      `title="Mostrar/esconder ${a}"><i style="background:${inCorAno(a)}"></i>${a}<em>${kmTxt(k[a])}</em></button>`).join('') +
-      (borda ? '' : `<span class="st-fa st-semreg"><i style="background:${FUNDOCOR}"></i>sem inspeção</span>`) + '</span>';
+    return secao('Inspeção', sub, I.anos.filter(a => k[a] > 0).map(a => ficha({ k: 'ia', v: a, on: !inspOff.has(a), cor: inCorAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o inspecionado em ${a}` })).join('') +
+      (borda ? '' : ficha({ cor: FUNDOCOR, nome: 'Sem inspeção' })));
   }
-  const mesesTxt = ms => { const M3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], f = m => `${M3[+m.slice(5, 7) - 1]}/${m.slice(0, 4)}`; return ms && ms.length === 2 ? `Crítica ${f(ms[0])} a ${f(ms[1])}` : 'Crítica'; };
+  const mesesTxt = ms => { const M3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], f = m => `${M3[+m.slice(5, 7) - 1]}/${m.slice(2, 4)}`; return ms && ms.length === 2 ? `Crítica ${f(ms[0])} a ${f(ms[1])}` : 'Crítica'; };
   function legNae(numeros) {
     const N = DADOS.nae, pronta = !!N && (numeros || ativo === conjN);
-    const per = N ? mesesTxt(N.meses) : '';
-    const cab = numeros ? sec('NAE', 'número de cada trecho' + (N ? ' · ' + per : '')) : `<b>Satélite</b><span class="st-n">${pronta ? `NAE-Vegetação · T1 e T2 · ${per}${onde()}` : carregando('nae', 'a NAE')}</span>`;
-    if (!pronta) return numeros ? cab + `<span class="st-fa st-semreg">${carregando('nae', 'a NAE')}</span>` : cab;
+    const per = N ? mesesTxt(N.meses) : 'Crítica';
+    const sub = numeros ? `número de cada trecho · ${per}` : `km de T1/T2 pela NAE do trecho · ${per}${onde()}`;
+    if (!pronta) return secao('NAE', sub, carregaFicha('nae', 'a NAE'));
     const fx = faixasNae(), k = [0, 0, 0, 0, 0, 0];
     let tot = 0;
     for (const a of N.als) if (noEscopo(a.cod)) for (const t of a.tr) { const v = naeDe(t); tot += v; k[classeNae(v, fx)] += t.m; }
     const rot = i => (i === 5 ? `${fx[5]} ou mais` : fx[i + 1] - 1 > fx[i] ? `${fx[i]} a ${fx[i + 1] - 1}` : String(fx[i]));
-    const ram = `<button type="button" class="st-fa st-chk" data-nr="1" aria-pressed="${naeRam.on}" title="Somar no T1/T2 as NAE dos ramais (T3) que saem dele">com os ramais (T3)</button>`;
-    if (numeros) return cab + `<span class="st-anos"><span class="st-fa st-semreg"><i class="selo">${NF0.format(tot)}</i>NAE${naeRam.on ? ' com os ramais' : ''}</span>${ram}</span>`;
-    return cab + '<span class="st-anos">' + [1, 2, 3, 4, 5].filter(i => k[i] > 0).map(i => `<span class="st-fa st-semreg"><i style="background:${corNae(i)}"></i>${rot(i)} NAE<em>${kmTxt(k[i])}</em></span>`).join('') +
-      `<span class="st-fa st-semreg"><i style="background:${FUNDOCOR}"></i>sem NAE<em>${kmTxt(k[0])}</em></span>` +
-      `<span class="st-fa st-semreg"><i class="selo">${NF0.format(tot)}</i>NAE no T1/T2${naeRam.on ? ' e nos ramais' : ''}</span>${ram}</span>`;
+    const total = ficha({ cls: 'selo', nome: `${NF0.format(tot)} NAE`, dica: `NAE no T1/T2${naeRam.on ? ' e nos ramais' : ''}` });
+    const ram = `<button type="button" class="st-fa st-chk lg-l" data-nr="1" aria-pressed="${naeRam.on}" title="Somar no T1/T2 as NAE dos ramais (T3) que saem dele"><span>com os ramais (T3)</span></button>`;
+    if (numeros) return secao('NAE', sub, total + ram);
+    return secao('NAE', sub, [1, 2, 3, 4, 5].filter(i => k[i] > 0).map(i => ficha({ cor: corNae(i), nome: rot(i), num: kmC(k[i]), dica: `Trechos com ${rot(i)} NAE` })).join('') +
+      ficha({ cor: FUNDOCOR, nome: 'Sem NAE', num: kmC(k[0]) }) + total + ram);
   }
   function legMan() {
     const E = DADOS.executadas;
-    if (!E) return sec('Manutenção') + `<span class="st-fa st-semreg">${carregando('executadas', 'a manutenção')}</span>`;
+    if (!E) return secao('Manutenção', 'serviços executados no T1/T2', carregaFicha('executadas', 'a manutenção'));
     const k = {};
     let nat = 0;
     for (let i = 0; i < E.al.length; i++) {
@@ -799,26 +1022,25 @@
       nat++;
       for (let j = E.ini[i]; j < E.ini[i + 1]; j++) k[E.ys[j]] = (k[E.ys[j]] || 0) + E.ns[j];
     }
-    const anos = E.anos.filter(a => k[a] > 0);
-    return sec('Manutenção', `serviços executados no T1/T2 · ${NF0.format(nat)} ativos`) + '<span class="st-anos">' + anos.map(a => `<button type="button" class="st-fa" data-ma="${a}" ` +
-      `aria-pressed="${!manOff.has(a)}" title="Mostrar/esconder ${exRot(a)}"><i class="los" style="background:${exCorAno(a)}"></i>${exRot(a)}<em>${NF0.format(k[a])}</em></button>`).join('') + '</span>';
+    return secao('Manutenção', `serviços executados no T1/T2 · ${NF0.format(nat)} ativos`, E.anos.filter(a => k[a] > 0).map(a => ficha({ k: 'ma', v: a, on: !manOff.has(a), cls: 'los', cor: exCorAno(a),
+      nome: exRot(a), num: NF0.format(k[a]), dica: `Mostrar ou esconder ${exRot(a)}` })).join(''));
   }
   function legMnt() {
     const G = DADOS.manutencao;
-    if (!G) return sec('Insp→manut') + `<span class="st-fa st-semreg">${carregando('manutencao', 'a manutenção da inspeção')}</span>`;
+    if (!G) return secao('Insp→manut', 'OS geradas pela inspeção no T1/T2', carregaFicha('manutencao', 'a manutenção da inspeção'));
     const k = [0, 0, 0, 0];
     let np = 0;
     for (let i = 0; i < G.al.length; i++) { if (!noEscopo(G.cods[G.al[i]])) continue; np++; for (let j = 0; j < 4; j++) k[j] += G.ns[4 * i + j]; }
-    return sec('Insp→manut', `OS geradas pela inspeção no T1/T2 · ${NF0.format(np)} postes`) + '<span class="st-anos">' + MN_SIT.map((x, i) => (k[i] ? `<button type="button" class="st-fa" data-ms="${x}" ` +
-      `aria-pressed="${!mntOff.has(x)}" title="Mostrar/esconder as ${MN_NOME[x].toLowerCase()}"><i class="los" style="background:${MN_COR[i]}"></i>${MN_NOME[x]}<em>${NF0.format(k[i])}</em></button>` : '')).join('') + '</span>';
+    return secao('Insp→manut', `OS geradas pela inspeção no T1/T2 · ${NF0.format(np)} postes`, MN_SIT.map((x, i) => (k[i] ? ficha({ k: 'ms', v: x, on: !mntOff.has(x), cls: 'los', cor: MN_COR[i],
+      nome: MN_CURTO[x], num: NF0.format(k[i]), dica: `Mostrar ou esconder as ${MN_NOME[x].toLowerCase()}` }) : '')).join(''), '', 2);
   }
   function legFogo() {
     const Fo = DADOS.focos;
-    if (!Fo) return sec('Queimadas') + `<span class="st-fa st-semreg">${carregando('focos', 'os focos')}</span>`;
+    if (!Fo) return secao('Queimadas', 'focos de calor ao vivo', carregaFicha('focos', 'os focos'));
     const k = [0, 0, 0], fs = focosVis();
     fs.forEach(f => k[f.idade]++);
-    return sec('Queimadas', `focos ao vivo (${Fo.janela} h) ${FO_DIST_TXT[distFo()]}`) + '<span class="st-anos">' + FO_IDADE.map((t, i) =>
-      `<span class="st-fa st-semreg"><i class="bol" style="background:${corFo(i)}"></i>${t}<em>${NF0.format(k[i])}</em></span>`).join('') + '</span>';
+    const CH = window.ARGOS_CHAMA;
+    return secao('Queimadas', `focos ao vivo (${Fo.janela} h) ${FO_DIST_TXT[distFo()]}`, FO_IDADE.map((t, i) => ficha({ cls: 'bol', cor: corFo(i), ic: CH ? CH.svg(i, 15) : '', nome: t, num: NF0.format(k[i]) })).join(''));
   }
 
   // ---------- divisão: regionais, polos e municípios (window.MUN), feita uma vez no primeiro Ctrl+S ----------
@@ -1001,14 +1223,34 @@
     return { c: L.latLng(lat, lon), z: Math.log2(ctm.a * PA * 360 / 256), k: (-PC * Math.cos(lat * Math.PI / 180)) / PA };
   }
   const folga = () => (celular() ? 14 : 28);
+  // o estado inteiro com folga; na tela estreita (celular), também entre os cartões de cima (olho, T1 T2 T3 | Fronteira,
+  // camadas) e os de baixo (a legenda e o Satélite | Ruas), que ocupam a largura quase toda: sem isso a ponta norte
+  // ficava embaixo da fileira das camadas e o sul embaixo da legenda (7,6% dos vértices T1/T2 em 390×844). Cartão ainda
+  // escondido (na abertura a legenda só entra no pouso): a última medida dele, ou a altura de sempre
+  const reserva = { cima: 0, baixo: 0 };
+  function faixasLivres() {
+    const c = caixa.getBoundingClientRect(), vis = e => e && !e.hidden && e.getClientRects().length;
+    const rs = es => es.filter(vis).map(e => e.getBoundingClientRect()).filter(q => q.width && q.height);
+    const cima = rs([olhoEl, clsCard, camsEl, frCard]).filter(q => q.top - c.top < c.height / 2);
+    const baixo = rs([aviso, alvo.querySelector('.gis-vis')]).filter(q => q.top - c.top > c.height / 2);
+    if (cima.length) reserva.cima = Math.max(...cima.map(q => q.bottom)) - c.top;
+    if (baixo.length) reserva.baixo = c.bottom - Math.min(...baixo.map(q => q.top));
+    return { cima: reserva.cima || 170, baixo: reserva.baixo || 64 };
+  }
   function vistaDoEstado() {
-    const f = folga(), cz = map._getBoundsCenterZoom(limTO, { padding: L.point(f, f) });
+    const f = folga();
+    let tl = [f, f], br = [f, f];
+    if (celular()) {
+      const r = faixasLivres(), h = caixa.clientHeight;
+      if (h - r.cima - r.baixo - 16 >= 200) { tl = [f, r.cima + 8]; br = [f, r.baixo + 8]; }
+    }
+    const cz = map._getBoundsCenterZoom(limTO, { paddingTopLeft: L.point(tl), paddingBottomRight: L.point(br) });
     return { c: cz.center, z: cz.zoom, k: 1 };
   }
   // retângulos (px da caixa do satélite) do que fica por cima do mapa: a coluna da esquerda, o Tela cheia e os créditos
   function ocupados() {
     const c = caixa.getBoundingClientRect(), out = [];
-    [aviso, clsCard, camsEl, frCard, cartaoMun, caixa.querySelector('.mt-tc'), map && map.attributionControl && map.attributionControl.getContainer()].forEach(e => {
+    [aviso, olhoEl, clsCard, camsEl, frCard, cartaoMun, caixa.querySelector('.mt-tc'), map && map.attributionControl && map.attributionControl.getContainer()].forEach(e => {
       if (!e || e.hidden || !e.getClientRects().length) return;
       const q = e.getBoundingClientRect();
       if (q.width) out.push({ left: q.left - c.left, top: q.top - c.top, right: q.right - c.left, bottom: q.bottom - c.top });
@@ -1023,7 +1265,7 @@
     const f = folga(), cel = celular(), topo = n.reg && !n.pol ? (cel ? 30 : 44) : 0;
     // (a coluna de cima e a legenda embaixo: o nível ao lado das duas, ou entre elas)
     const vis = e => e && !e.hidden && e.getClientRects().length;
-    const col = [clsCard, camsEl, frCard, cartaoMun].filter(e => vis(e) && lado && !lado.hidden).map(e => e.getBoundingClientRect()), c = caixa.getBoundingClientRect();
+    const col = [olhoEl, clsCard, camsEl, frCard, cartaoMun].filter(e => vis(e) && lado && !lado.hidden).map(e => e.getBoundingClientRect()), c = caixa.getBoundingClientRect();
     const lg = vis(aviso) && lgs && !lgs.hidden ? aviso.getBoundingClientRect() : null;
     const opc = [];
     if (col.length || lg) {
@@ -1080,8 +1322,18 @@
       },
     });
     const atr = google ? '' : ATR;
-    fundo = new Fundo(url, { minNativeZoom: zf, maxNativeZoom: zf, maxZoom: 22, updateWhenZooming: false, keepBuffer: 0, attribution: atr }).addTo(map);
-    nitido = new Nitido(url, { maxZoom: 22, maxNativeZoom: google ? 20 : 18, updateWhenZooming: false, attribution: atr, className: 'st-nitido' }).addTo(map);
+    // meio (pedido do usuário, "zoom reverso meio bugado"): um nível fixo (12) entre o fundo e o nítido, com folga em volta
+    // da vista (meia tela; pedidos só com o mapa parado, updateWhenIdle: o arrasto não paga por ele); ao afastar da rua, em volta dos quadros que encolhem aparecia o fundo esticado (mancha marrom, às vezes preta)
+    // por 1 a 3 s até o nítido do nível novo chegar. Na rua cobre a tela com 1 a 4 quadros
+    const Meio = Base.extend({
+      _getTiledPixelBounds(c) {
+        const b = L.GridLayer.prototype._getTiledPixelBounds.call(this, c), t = b.getSize(), f = L.point(Math.max(t.x * 0.5, 256), Math.max(t.y * 0.5, 256));
+        return L.bounds(b.min.subtract(f), b.max.add(f));
+      },
+    });
+    fundo = new Fundo(url, { minNativeZoom: zf, maxNativeZoom: zf, maxZoom: 22, updateWhenZooming: false, keepBuffer: 0, attribution: atr, zIndex: 1 }).addTo(map);
+    new Meio(url, { minNativeZoom: 12, maxNativeZoom: 12, minZoom: 11, maxZoom: 22, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 2, attribution: atr, zIndex: 2 }).addTo(map);
+    nitido = new Nitido(url, { maxZoom: 22, maxNativeZoom: google ? 20 : 18, updateWhenZooming: false, attribution: atr, className: 'st-nitido', zIndex: 3 }).addTo(map);
     nitido._google = !!google;
   }
   // voo entre níveis: os quadros nítidos da chegada já começam a vir no começo do voo (o navegador guarda; no pouso o Leaflet
@@ -1613,10 +1865,10 @@
   // (Insp→manut), o número só de perto (zoom Z_NUM); a NAE no selo vermelho dos trechos do mapa do alimentador (.nae-at),
   // somada na célula. Num canvas do Leaflet no pane das linhas (a mesma opacidade no voo e ao fechar), refeito no fim de
   // cada movimento (no zoom e no voo, esticado como as linhas) e quando a legenda liga ou desliga um ano. Fora do nível
-  // aberto, mais apagados (como as linhas). O mouse num ponto mostra o que ele junta; o clique abre o alimentador.
+  // aberto, mais apagados (como as linhas). O mouse num ponto mostra o que ele junta (no toque, tocar nele).
   const pontos = (() => {
     let R = null, alvos = [], pedido = 0;
-    const quer = () => !!map && (cams.has('man') || cams.has('imn') || cams.has('fogo') || cams.has('nae'));
+    const quer = () => !!map && (cams.has('man') || cams.has('imn') || cams.has('fogo') || cams.has('nae') || cams.has('faixa'));
     const brD = t => { const d = new Date(t - 3 * 36e5).toISOString(); return `${d.slice(8, 10)}/${d.slice(5, 7)} às ${d.slice(11, 16)}`; };
     function sinc() {
       if (!map) return;
@@ -1628,8 +1880,12 @@
       }
       if (q && !map.hasLayer(R)) { R.addTo(map); R._container.style.pointerEvents = 'none'; R._container.classList.add('st-pts'); }
       else if (!q && R && map.hasLayer(R)) { R.remove(); alvos = []; }
-      if (q) { if (cams.has('man')) pedeDados('executadas'); if (cams.has('imn')) pedeDados('manutencao'); if (cams.has('fogo')) pedeDados('focos'); pede(); }
+      // (a NAE com a Faixa ou a Inspeção: só os números, e quem pinta as linhas não é o conjN, que é quem lia o nae.txt;
+      // ler aqui também: o mesmo arquivo, uma leitura só, leArq)
+      if (q) { if (cams.has('man')) pedeDados('executadas'); if (cams.has('imn')) pedeDados('manutencao'); if (cams.has('fogo')) pedeDados('focos'); if (cams.has('nae')) pedeDados('nae'); pede(); }
     }
+    // as OS de faixa (osfaixa.json, 2 MB) só quando a Faixa está ligada e o zoom chega ao delas
+    const querOs = () => cams.has('faixa') && map.getZoom() >= Z_OS;
     function pede() { if (!R || !map || !map.hasLayer(R) || pedido) return; pedido = requestAnimationFrame(() => { pedido = 0; desenha(); }); }
     function desenha() {
       const x = R && R._ctx, b = R && R._bounds;
@@ -1725,6 +1981,43 @@
         desenhaLos(lista, cores, G && cams.has('imn') ? 7 : 0, c => `<span class="h"><b>Manutenção</b><i>${NF0.format(c.n)} serviço${c.n > 1 ? 's' : ''}</i></span>` +
           `<small class="st-fx-t"><i style="background:${exCorAno(c.cor)}"></i>${c.cor > 0 ? 'o mais recente em ' + c.cor : exRot(c.cor)}${c.q > 1 ? ` · ${c.q} ativos` : ''}</small><small>${nomeAls(c)}</small>`);
       }
+      // OS de limpeza de faixa (pedido do usuário: "à medida que eu me aproximo ou clico não tô conseguindo ver a OS de
+      // faixa executada ou criada"): de perto (Z_OS), um quadradinho no ponto de início de cada OS: executada na cor do ano
+      // da execução (a vista Por ano), aberta (criada, programada, despachada, a reprogramar) branca com o anel laranja, por
+      // cima. Juntas na mesma célula de 16 px: a de cima e o número. O mouse mostra a OS e o traço dela (realcaOs)
+      if (querOs()) {
+        if (!OSF) carregaOsf().catch(() => {});
+        else {
+          const cel = new Map(), lado2 = z < 14 ? 4.5 : 5.5;
+          for (const o of OSF.os) {
+            if (!o.ll) continue;
+            const [px, py] = proj(o.ll[0], o.ll[1]);
+            if (px < x0 || py < y0 || px > x1 || py > y1) continue;
+            const kk = Math.round(px / 16) + ',' + Math.round(py / 16);
+            const c = cel.get(kk);
+            if (!c) cel.set(kk, { x: px, y: py, os: [o] }); else c.os.push(o);
+          }
+          const cs2 = [...cel.values()].map(c => { c.os.sort((a, b) => (a.aberta - b.aberta) || (a.ano - b.ano)); c.o = c.os[c.os.length - 1]; return c; })
+            .sort((a, b) => a.o.aberta - b.o.aberta);
+          for (const c of cs2) {
+            const o = c.o, h = o.aberta ? lado2 + 1 : lado2, fora0 = fora(o.al);
+            x.globalAlpha = fora0 ? OP_FORA() : 1;
+            x.beginPath(); x.rect(c.x - h - 1.5, c.y - h - 1.5, 2 * h + 3, 2 * h + 3); x.fillStyle = '#0b0f14'; x.fill();
+            x.beginPath(); x.rect(c.x - h, c.y - h, 2 * h, 2 * h);
+            x.fillStyle = o.aberta ? '#f08a5d' : '#fff'; x.fill();
+            x.beginPath(); x.rect(c.x - h + 1.6, c.y - h + 1.6, 2 * h - 3.2, 2 * h - 3.2);
+            x.fillStyle = o.aberta ? '#fff' : corAno(o.ano); x.fill();
+            if (o.aberta) { x.beginPath(); x.arc(c.x, c.y, Math.max(1.6, h / 2.6), 0, Math.PI * 2); x.fillStyle = '#f08a5d'; x.fill(); }
+            if (c.os.length > 1 && num) pilula(c.x + h + 9, c.y - h - 5, String(c.os.length), '#0b0f14', '#fff');
+            const ab = c.os.filter(q => q.aberta).length;
+            alvos.push({ x: c.x, y: c.y, r: h + 5, al: o.al, os: o.n, html: `<span class="h"><b class="cod">${esc(o.n)}</b><i>${OS_SIT[o.s] || ''}</i></span>` +
+              `<small class="st-fx-t"><i style="background:${o.aberta ? '#f08a5d' : corAno(o.ano)}"></i>OS de limpeza de faixa · ${esc(o.al)}</small>` +
+              `<small>${o.aberta ? (o.cr ? 'Criada em ' + dataBr(o.cr) : 'Aberta') : 'Executada em ' + dataBr(o.ex)}${o.km ? ' · ' + NF1.format(o.km) + ' km' : o.m ? ' · ' + kmTxt(o.m) : ''}${o.eq ? ' · ' + esc(o.eq) : ''}</small>` +
+              `<small>${esc([o.ini ? 'Início ' + o.ini : '', o.abr].filter(Boolean).join(' · '))}${o.c === 'prem' ? ' (premissa: descrição sem km e ativos)' : ''}</small>` +
+              (c.os.length > 1 ? `<small class="c">${c.os.length} OS aqui${ab ? ` (${ab} aberta${ab > 1 ? 's' : ''})` : ''} · clique para ver no cartão</small>` : '<small class="c">Clique para ver no cartão do alimentador</small>') });
+          }
+        }
+      }
       if (cams.has('fogo') && DADOS.focos) {
         const fs = focosVis(true).sort((a, b) => a.t - b.t), rr = z < 10 ? 4 : 5.5, cs = new Map();
         for (const f of fs) {
@@ -1734,13 +2027,22 @@
           const c = cs.get(kk) || (cs.set(kk, { x: px, y: py, n: 0, f }), cs.get(kk));
           c.n++; c.f = f;                                    // (o mais novo do lugar tem a vez)
         }
+        // (a bolinha com a chama: chama.js, um desenho pronto por idade e tamanho, só copiado aqui; os mais velhos por baixo)
+        const CH = window.ARGOS_CHAMA, dpr = window.devicePixelRatio || 1;
         for (const c of cs.values()) {
           const f = c.f;
           x.globalAlpha = f.fora ? OP_FORA() : 1;
-          x.beginPath(); x.arc(c.x, c.y, rr, 0, Math.PI * 2);
-          x.fillStyle = corFo(f.idade); x.fill();
-          x.lineWidth = f.idade === 2 ? 2.5 : 2; x.strokeStyle = f.idade === 2 ? '#7c2d12' : '#fff'; x.stroke();
-          alvos.push({ x: c.x, y: c.y, r: rr + 4, al: f.al, html: `<span class="h"><b>Foco de calor · ${esc(f.sat)}</b></span><small class="st-fx-t"><i style="background:${corFo(f.idade)}"></i>${brD(f.t)} · ${FO_IDADE[f.idade]}</small>` +
+          let raio = rr;
+          if (CH) {
+            const d = CH.tam(f.idade, z), sp = CH.sprite(f.idade, d, dpr), w = sp.width / dpr;
+            x.drawImage(sp, c.x - w / 2, c.y - w / 2, w, w);
+            raio = d / 2;
+          } else {
+            x.beginPath(); x.arc(c.x, c.y, rr, 0, Math.PI * 2);
+            x.fillStyle = corFo(f.idade); x.fill();
+            x.lineWidth = f.idade === 2 ? 2.5 : 2; x.strokeStyle = f.idade === 2 ? '#7c2d12' : '#fff'; x.stroke();
+          }
+          alvos.push({ x: c.x, y: c.y, r: raio + 3, al: f.al, html: `<span class="h"><b>Foco de calor · ${esc(f.sat)}</b></span><small class="st-fx-t"><i style="background:${corFo(f.idade)}"></i>${brD(f.t)} · ${FO_IDADE[f.idade]}</small>` +
             `<small>${f.fx === 'sob' ? 'Sob a rede' : f.fx === '1km' ? 'Até 1 km da rede' : 'De 1 a 5 km da rede'}${f.al ? ' · ' + esc(f.al) + (f.tr ? ' ' + esc(f.tr) : '') : ''}${c.n > 1 ? ` · ${c.n} leituras aqui` : ''}</small>` });
         }
       }
@@ -1771,8 +2073,15 @@
     if (clsOff.size && clsOff.has(classeDe(pl))) return Object.assign({}, st, { opacity: 0, fillOpacity: 0, contorno: null, interactive: false });
     return Object.assign({}, st, { interactive: interativa(pl) });
   };
-  const estiloDe0 = (pl, on) => (pl._stV ? estiloV(pl, on) : estiloRede(pl, on) || (pl._stK ? estiloAno(pl, on)
+  const estiloDe0 = (pl, on) => (pl._stV ? estiloV(pl, on) : estiloRede(pl, on) || (pl._stK ? estiloAno(pl, on) : pl._stSit ? estiloSit(pl, on)
     : pl._stPtCor ? Object.assign(estiloLinha('PT', on, pl._stAl), { fillColor: pl._stPtCor }) : estiloLinha(pl._stCls, on, pl._stAl, pl._stSit)));
+  // vista Vencimento: o mesmo traço da vista Por ano (5 px com o contorno escuro, mais fino de longe; o sem registro mais fino)
+  function estiloSit(pl, on) {
+    const cod = pl._stAl, fora = !!(escopo && cod && !escopo.has(cod)), z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1;
+    const f = fora ? OP_FORA() : 1, sem = pl._stSit === 'sem', w = (sem ? 3 : 5) * k, op = (sem ? 0.9 : 1) * f;
+    if (on) return { color: '#ffffff', weight: w + 2.4, opacity: 1, contorno: null, dashArray: null, _dashArray: null };
+    return { color: SIT_COR[pl._stSit], weight: w, opacity: op, contorno: { color: '#0b0f14', weight: w + 4 * k, opacity: 0.75 * op }, dashArray: null, _dashArray: null };
+  }
   // aplica: já muda o estilo das linhas (no voo entre níveis fica para o pouso, que redesenha as linhas de qualquer jeito:
   // um redesenho só, e não um no 1º quadro do voo e outro no pouso)
   function poeEscopo(aplica = true) {
@@ -2274,22 +2583,22 @@
     if (g.length) { c.grupos.set(a.cod, g); c.camadas.push(...g); }
     return g.length || a.pt ? 1 : 0;
   }
-  // faixa: por classe (o T1 por cima) e situação (a mais grave por cima), uma polilinha com as linhas de todos os trechos
-  // dela; _stTr: o trecho de cada linha (a dica acha a mais perto do mouse). Alimentador sem linha (só uns metros de rede):
-  // o ponto do maior trecho, na cor da situação dele
+  // faixa (vista Vencimento): por classe (o T1 por cima) e situação (a mais grave por cima), uma polilinha com os pedaços de
+  // todos os trechos dela, cada pedaço na situação dele (sitPedacos); _stTr e _stPc: o trecho e o pedaço de cada linha (a
+  // dica acha a mais perto do mouse). Trecho sem pedaços: a linha inteira na situação do trecho
   function criaFaixa(a, c) {
     const g = [], por = {};
+    const poe = (t, sit, r, pc) => { const o = por[t.cls + '|' + sit] || (por[t.cls + '|' + sit] = { rs: [], ts: [], ps: [] }); o.rs.push(r); o.ts.push(t); o.ps.push(pc); };
     for (const t of a.tr) {
       if (t.pt) continue;                               // (sem rede no cadastro: na visão Limpeza nada de ponto; pedido do usuário)
-      if (!t.ls.length) continue;
-      const o = por[t.cls + '|' + t.sit] || (por[t.cls + '|' + t.sit] = { rs: [], ts: [] });
-      for (const r of t.ls) { o.rs.push(r); o.ts.push(t); }
+      if (t.pec.length) { for (const pc of t.pec) for (const r of pc.ls) poe(t, pc.sit, r, pc); }
+      else for (const r of t.ls) poe(t, t.sitV, r, null);
     }
     for (const cl of ['T2', 'T1']) for (const sit of SIT_DESENHO) {
       const o = por[cl + '|' + sit];
       if (!o) continue;
       const pl = new (linhaZ0())(o.rs, Object.assign(OPC(), { smoothFactor: 1 }, estiloLinha(cl, false, a.cod, sit)));
-      pl._stCls = cl; pl._stAl = a.cod; pl._stSit = sit; pl._stTr = o.ts;
+      pl._stCls = cl; pl._stAl = a.cod; pl._stSit = sit; pl._stTr = o.ts; pl._stPc = o.ps;
       liga(pl, a.cod);
       g.push(pl);
     }
@@ -2425,7 +2734,7 @@
           const ax = w[j - 2], ay = w[j - 1], dx = w[j] - ax, dy = w[j + 1] - ay, L2 = dx * dx + dy * dy;
           const f = L2 ? Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.y - ay) * dy) / L2)) : 0;
           const d = (P.x - ax - f * dx) ** 2 + (P.y - ay - f * dy) ** 2;
-          if (d < bd) { bd = d; best = pl._stTr[i]; pcEm = pl._stPc ? pl._stPc[i] : null; }
+          if (d <= bd) { bd = d; best = pl._stTr[i]; pcEm = pl._stPc ? pl._stPc[i] : null; }   // (empate: a de cima no desenho)
         }
       });
     }
@@ -2438,15 +2747,18 @@
   // inteiro (2× a caixa, ×4 na tela de alta densidade) a cada linha que o mouse cruzava
   let rlCv = null;
   function poeRealceLinha() {
-    const g = sobre && grupos.get(sobre);
+    const rc = sobre || alFixo, g = rc && grupos.get(rc);    // (o do mouse ou, sem ele, o do cartão aberto)
     if (!g || !map || !rend || !rend._bounds || map._animatingZoom) { if (rlCv) rlCv.style.display = 'none'; return; }
     if (!rlCv) { rlCv = document.createElement('canvas'); rlCv.className = 'st-realce'; rlCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; }
     if (rlCv.parentNode !== paneL) paneL.append(rlCv);
     const t = map.getSize(), a = map.containerPointToLayerPoint([0, 0]), f = t.multiplyBy(0.1);
-    const vb = L.bounds(a.subtract(f), a.add(t).add(f)), est = g.map(pl => estiloDe(pl, true));
+    // (camada com cor de dado, Faixa, Inspeção ou NAE: o traço fica na cor dele, com um halo branco por baixo; sem cor de
+    // dado, a rede de sempre: o traço branco)
+    const comCor = ['faixa', 'insp', 'nae'].includes(dono());
+    const vb = L.bounds(a.subtract(f), a.add(t).add(f)), est = g.map(pl => estiloDe(pl, !comCor || !pl._parts));
     let b = null;
     g.forEach((pl, i) => {
-      const e = est[i], w = (e.weight || 0) / 2 + 2;
+      const e = est[i], w = (e.weight || 0) / 2 + 2 + (comCor ? 4 : 0);
       const q = pl._parts ? (pl._parts.length && pl._pxBounds) : pl._point && L.bounds(pl._point, pl._point);
       if (!q) return;
       const r = w + (pl._parts ? 0 : Math.max(Math.round(e.radius), 1));
@@ -2462,21 +2774,34 @@
     L.DomUtil.setPosition(rlCv, min);
     const x = rlCv.getContext('2d');
     x.setTransform(m, 0, 0, m, -min.x * m, -min.y * m);
+    const traca = pl => { x.beginPath(); for (const q of pl._parts) for (let j = 0; j < q.length; j++) { if (j) x.lineTo(q[j].x, q[j].y); else x.moveTo(q[j].x, q[j].y); } };
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    if (comCor) {                                           // (o halo de todas primeiro, depois as cores: um halo não cobre a cor de outra)
+      g.forEach((pl, i) => {
+        const e = est[i];
+        if (!pl._parts || !pl._parts.length || !(e.opacity > 0) || e.dashArray) return;
+        traca(pl);
+        x.setLineDash([]);
+        x.globalAlpha = 0.85; x.lineWidth = e.weight + 6; x.strokeStyle = '#0b0f14'; x.stroke();
+        x.globalAlpha = 1; x.lineWidth = e.weight + 3; x.strokeStyle = '#ffffff'; x.stroke();
+      });
+    }
     g.forEach((pl, i) => {                                  // (as operações do L.Canvas: _updatePoly / _updateCircle e _fillStroke)
       const e = est[i];
       if (pl._parts) {
-        if (!pl._parts.length) return;
-        x.beginPath();
-        for (const q of pl._parts) for (let j = 0; j < q.length; j++) { if (j) x.lineTo(q[j].x, q[j].y); else x.moveTo(q[j].x, q[j].y); }
+        if (!pl._parts.length || (comCor && !(e.opacity > 0))) return;
+        traca(pl);
+        x.setLineDash(comCor && e.dashArray ? e.dashArray : []);
       } else {
         if (!pl._point) return;
         x.beginPath();
         x.arc(pl._point.x, pl._point.y, Math.max(Math.round(e.radius), 1), 0, Math.PI * 2, false);
         x.globalAlpha = e.fillOpacity; x.fillStyle = e.fillColor || e.color; x.fill('evenodd');
       }
-      x.globalAlpha = e.opacity; x.lineWidth = e.weight; x.strokeStyle = e.color; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.globalAlpha = comCor && pl._parts ? 1 : e.opacity; x.lineWidth = e.weight; x.strokeStyle = e.color;
       x.stroke();
     });
+    x.setLineDash([]);
     rlCv.style.display = '';
   }
   function realca(cod) {
@@ -2484,71 +2809,390 @@
     sobre = cod;
     rotDoAl(cod);
     poeRealceLinha();
-    if (cod && grupos.has(cod) && window.ARGOS_PAG && window.ARGOS_PAG.prepara) window.ARGOS_PAG.prepara(cod);   // a página dele começa a vir
-    if (cartaoMun) cartaoMun.querySelectorAll('.st-al').forEach(b => b.classList.toggle('on', b.dataset.al === cod));
     if (!cod && balao) balao.hidden = true;
   }
-  // ---------- o mapa do alimentador completo, aberto aqui mesmo (pedido do usuário) ----------
-  // Clique (ou toque) num alimentador (a linha, o losango ou o foco dele, a lista do cartão do município): sem trocar de
-  // página e sem piscar, a mesma tela vira o mapa do alimentador de sempre (a página alimentadores/<COD>/: painel com
-  // Trechos/Limpeza, camadas, menu Alimentadores e a seleção de outros, até 10), na mesma posição do satélite.
-  // - A página dele carrega num quadro (iframe.st-alfr) por cima do satélite, invisível, com ?cheia=1 (telacheia.js: a
-  //   tela cheia; no PC a gaveta aberta, no celular a aba) e ?vista=lat,lon,zoom: o ponto do canto de cima à esquerda da
-  //   janela e o zoom do satélite, para ele nascer com o mesmo lugar no mesmo pixel (com a gaveta do PC, o que fica
-  //   embaixo dela continua no lugar). Quando ele avisa que está pronto (a rede inteira no mapa, o painel montado e o
-  //   satélite dele baixado: evento 'st-al' no quadro), entra num esmaecer curto; o satélite fica embaixo, como estava.
-  //   Se o alimentador não aparece na vista (o cartão do município), a página dele voa suave até ele depois de aparecer.
-  // - Enquanto carrega o satélite continua vivo, com a linha realçada e o aviso "Abrindo …" (depois de 250 ms); Esc,
-  //   Voltar ou o clique noutro cancelam (o outro entra no lugar). O mouse parado na linha já adianta a página (ARGOS_PAG.prepara).
-  // - Endereço: uma entrada no histórico (?al=<COD> no endereço deste quadro e no da casca central/): o Voltar do
-  //   navegador volta ao satélite como estava; o ✕ (sair da tela cheia) e o Esc da página dele também (ela avisa 'sai').
-  //   Recarregar com ?sat=1&al=<COD> abre o satélite e o alimentador.
-  // - Links da página dele para outro alimentador continuam no quadro (em tela cheia); para outra página, ela abre no
-  //   lugar desta (a casca leva), e de volta à página inicial, o quadro só fecha.
-  // - Nada disso existe antes do 1º clique: a página inicial não fica mais pesada.
-  let sob = null;                                          // { cod, fr, t0, on, hist, aviso }
-  const urlAlP = (cod, extra) => `alimentadores/${encodeURIComponent(cod)}/?cheia=1${extra || ''}`;
-  const semAl = u => { const x = new URL(u, location.href); x.searchParams.delete('al'); return x.pathname + x.search + x.hash; };
-  function paiAl(cod) {                                    // ?al= no endereço da casca (sem tocar no #mapa dela)
-    try {
-      const P = window.parent;
-      if (P === window || P.location.hash !== '#mapa') return;
-      const u = new URL(P.location.href);
-      if (cod) u.searchParams.set('al', cod); else u.searchParams.delete('al');
-      const href = u.pathname + u.search + u.hash;
-      if (href !== P.location.pathname + P.location.search + P.location.hash) P.history.replaceState(P.history.state, '', href);
-    } catch (e) { /* casca de outra origem */ }
+  // ---------- alimentador: zoom na rede dele; ponto marcado pela busca ----------
+  // Pedido do usuário ("pode retirar a opção de selecionar o alimentador agora que vai ficar tudo plotado no mapa"): clicar
+  // na linha não abre mais o mapa do alimentador (o quadro que abria por cima do satélite, o antigo abreAl), e o cartão do
+  // município não tem mais a lista dos alimentadores; passar o mouse mostra o código (no toque, tocar na linha mostra).
+  // Escolher um alimentador na busca só dá zoom na rede dele (zoomAl; ARGOS_SATMAP.abreAl ficou como sinônimo).
+  function zoomAl(cod) {
+    if (!map || estado !== 'on' || !cod) return false;
+    const g = grupos.get(cod) || conjR.grupos.get(cod);
+    let b = null;
+    (g || []).forEach(pl => {
+      const q = pl.getBounds ? pl.getBounds() : pl.getLatLng ? L.latLngBounds([pl.getLatLng(), pl.getLatLng()]) : null;
+      if (q && q.isValid()) b = b ? b.extend(q) : L.latLngBounds(q.getSouthWest(), q.getNorthEast());
+    });
+    if (!b) return false;
+    realca(null);
+    tiraPino();
+    // (a coluna da esquerda e a legenda não cobrem a rede: folga do lado delas, se sobrar largura)
+    const t = map.getSize(), c = caixa.getBoundingClientRect(), col = lado && !lado.hidden ? lado.getBoundingClientRect() : null;
+    const esq = col && t.x > 760 ? Math.min(t.x / 2.5, col.right - c.left + 16) : 24;
+    const op = { paddingTopLeft: L.point(esq, 24), paddingBottomRight: L.point(24, 24), maxZoom: 16 };
+    if (calmo()) map.fitBounds(b, Object.assign({ animate: false }, op)); else map.flyToBounds(b, Object.assign({ duration: 1.1 }, op));
+    return true;
   }
-  function abreAl(cod, semHist) {
-    if (!map || estado !== 'on') { const p = urlAlP(cod); if (window.ARGOS_PAG && window.ARGOS_PAG.abre) window.ARGOS_PAG.abre(p); else location.href = RAIZ + p; return; }
-    if (sob && sob.cod === cod) return;                    // clique repetido não recomeça
-    let hist = false;
-    if (sob) { hist = sob.hist; tiraSob(sob, false); }    // outro no lugar (a entrada do histórico fica, com o novo)
+  // ponto da busca (OS, UC ou ativo sem a base GIS): o pino com o nome por cima, até outro ponto, o clique nele ou o fechar
+  let pino = null;
+  const tiraPino = () => { if (pino) { pino.remove(); pino = null; } };
+  function ponto(o) {
+    if (!map || estado !== 'on' || !o || !isFinite(+o.lat) || !isFinite(+o.lon) || (!+o.lat && !+o.lon)) return false;
+    tiraPino();
+    const ll = L.latLng(+o.lat, +o.lon);
+    if (!map.getPane('st-pino')) map.createPane('st-pino').style.zIndex = 680;   // (acima dos pontos da base GIS, busca-gis.js)
+    pino = L.marker(ll, { pane: 'st-pino', keyboard: false, title: 'Clique para tirar a marca',
+      icon: L.divIcon({ className: 'st-pino', iconSize: [0, 0], html: `<span class="st-pino-c"><b>${esc(o.titulo || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><i></i>` }) }).addTo(map);
+    pino.on('click', tiraPino);
+    const z = Math.max(Math.min(map.getZoom(), 18), 17);
+    if (calmo()) map.setView(ll, z, { animate: false }); else map.flyTo(ll, z, { duration: 1.1 });
+    return true;
+  }
+  // ---------- cartão do alimentador e o mapa dele por cima (pedido do usuário) ----------
+  // "Não consigo visualizar mais aquele painel do alimentador clicando na linha (ou arruma um jeito de eu clicar pra ver sem
+  // sair dessa página), só que bonitinho": clicar numa linha (no toque, tocar nela) abre um cartão compacto no canto (o
+  // vidro escuro dos cartões de cima e do cartão da busca GIS, .gis-cartao): código e SE, municípios, km de T1/T2/T3 (GIS),
+  // NAE, situação da faixa, inspeção, manutenções e OS abertas (dos arquivos que as camadas já leem; cada número aparece
+  // quando o arquivo chega) e as OS de limpeza de faixa (dados/redes/osfaixa.json, gis/gera_os_faixa.py); a rede dele fica
+  // realçada (alFixo) até fechar. Botões: Zoom na rede; Abrir painel completo (o mapa do alimentador de sempre, por cima
+  // do satélite na mesma posição: abreAl, o quadro iframe.st-alfr de antes, com Esc/✕ voltando ao satélite; lá funcionam o
+  // Ctrl+M, o croqui e o relatório); Limpeza de faixa (o mesmo, já no modo Ctrl+M: ?modo=faixa). Sem troca de página: o
+  // endereço do quadro e o da casca central/ ficam como estão (o ?al= de antes no histórico saiu).
+  // Ctrl+M aqui: com um alimentador escolhido (o cartão aberto, ou o mouse em cima de uma linha), abre o mapa dele já no
+  // modo Limpeza de faixa; com o mapa dele aberto, o Ctrl+M é dele.
+  let alFixo = null, cartaoAl = null, cartaoCod = null, cartaoPonto = null, osSel = null;
+  let PAINEL = null, painelP = null, OSF = null, osfP = null;
+  const carregaPainel = () => painelP || (painelP = fetch(RAIZ + 'dados/redes/painel_al.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : null)).then(j => { PAINEL = (j && j.als) || {}; return PAINEL; }).catch(() => { PAINEL = {}; return PAINEL; }));
+  // OS de faixa: {gerado, regra, os: [{n, s, cr, ex, eq, tp, al, esq, km, m, ini, fim, abr, c, ll, g}], g: [linhas]}; por
+  // alimentador (porAl) e, de cada uma, as linhas decodificadas só quando pedidas (osLinhas)
+  const OS_SIT = { e: 'Executada', c: 'Criada', d: 'Despachada', g: 'Programada', p: 'A reprogramar' };
+  const OS_CRIT = { km: 'km + ativo início e fim', ramal: 'até o final do ramal', prem: 'premissa (esquema de faixa)' };
+  const carregaOsf = () => osfP || (osfP = fetch(RAIZ + 'dados/redes/osfaixa.json', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error('osfaixa.json ' + r.status); return r.json(); })
+    .then(j => {
+      const porAl = new Map(), vistos = new Set();
+      j.os = (j.os || []).filter(o => !vistos.has(o.n) && vistos.add(o.n));   // (a mesma OS uma vez só)
+      for (const o of j.os) { o.aberta = o.s !== 'e'; o.ano = +((o.ex || o.cr || '0').slice(0, 4)); if (!porAl.has(o.al)) porAl.set(o.al, []); porAl.get(o.al).push(o); }
+      j.porAl = porAl; OSF = j;
+      if (estado === 'on') { poeAviso(legenda()); pontos.pede(); }
+      if (cartaoCod) enchCartao();
+      return j;
+    }).catch(e => { osfP = null; ERRO.osf = 'falhou'; if (cartaoCod) enchCartao(); throw e; }));
+  const decPl = s => {                                     // polilinha do Google (1e-5), cada uma do zero
+    const out = []; let la = 0, lo = 0, i = 0;
+    while (i < s.length) {
+      let v = 0, sh = 0, b;
+      do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      la += v & 1 ? ~(v >> 1) : v >> 1; v = 0; sh = 0;
+      do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      lo += v & 1 ? ~(v >> 1) : v >> 1;
+      out.push([la / 1e5, lo / 1e5]);
+    }
+    return out;
+  };
+  const osLinhas = o => {
+    if (!OSF || o.g == null) return [];
+    if (!o._ls) o._ls = String(OSF.g[o.g] || '').split(' ').filter(Boolean).map(decPl).filter(l => l.length > 1);
+    return o._ls;
+  };
+  // as OS do alimentador que passam a menos de r m do ponto (o trecho clicado)
+  function osPerto(lista, ll, r) {
+    const k = Math.cos(ll.lat * Math.PI / 180), out = [];
+    for (const o of lista) {
+      let dm = Infinity;
+      for (const l of osLinhas(o)) for (let i = 1; i < l.length && dm > r; i++) {
+        const ax = (l[i - 1][1] - ll.lng) * k * 111320, ay = (l[i - 1][0] - ll.lat) * 110570, bx = (l[i][1] - ll.lng) * k * 111320, by = (l[i][0] - ll.lat) * 110570;
+        const dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0;
+        dm = Math.min(dm, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+      if (dm <= r) out.push(o);
+    }
+    return out;
+  }
+  // o traço da OS escolhida (ou sob o mouse): por cima das linhas, no laranja do ARGOS com o contorno escuro
+  let osCam = null, osRend = null;
+  function realcaOs(o, enquadra) {
+    if (osCam) { osCam.remove(); osCam = null; }
+    if (!o || !map) return;
+    const ls = osLinhas(o);
+    if (!ls.length) { if (enquadra && o.ll) map.flyTo(o.ll, Math.max(map.getZoom(), 15), { duration: calmo() ? 0 : 1 }); return; }
+    // (num canvas próprio: o svg do Leaflet dentro do #mapa-to pega as regras de tamanho dos svg do mapa dos municípios)
+    if (!map.getPane('st-osfx')) map.createPane('st-osfx').style.zIndex = 640;
+    if (!osRend) osRend = L.canvas({ pane: 'st-osfx', padding: 0.3 });
+    const cor = o.aberta ? '#f08a5d' : corAno(o.ano), op = { pane: 'st-osfx', renderer: osRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
+    osCam = L.layerGroup([L.polyline(ls, Object.assign({ color: '#0b0f14', weight: 9, opacity: 0.7 }, op)),
+      L.polyline(ls, Object.assign({ color: '#fff', weight: 6, opacity: 1 }, op)),
+      L.polyline(ls, Object.assign({ color: cor, weight: 3.5, opacity: 1, dashArray: o.aberta ? '8 6' : null }, op))]).addTo(map);
+    if (enquadra) {
+      const b = L.latLngBounds([].concat(...ls));
+      const op = cartaoAl && !cartaoAl.hidden && !celular() ? { paddingTopLeft: L.point(24, 24), paddingBottomRight: L.point(cartaoAl.offsetWidth + 40, 24) } : { padding: [30, 30] };
+      if (calmo()) map.fitBounds(b, Object.assign({ animate: false, maxZoom: 17 }, op)); else map.flyToBounds(b, Object.assign({ duration: 1, maxZoom: 17 }, op));
+    }
+  }
+
+  let osHov = null;
+  function osHover(n) {                                     // o mouse numa OS de faixa: o traço dela (depois, o da escolhida)
+    n = n || null;
+    if (n === osHov) return;
+    osHov = n;
+    const o = OSF && (n || osSel) ? OSF.os.find(q => q.n === (n || osSel)) : null;
+    realcaOs(o, false);
+  }
+  const ALC_CSS =
+    '.st-alc{position:absolute;right:12px;top:64px;z-index:11;width:min(372px,calc(100% - 24px));max-height:calc(100% - 140px);display:flex;flex-direction:column;box-sizing:border-box;' +
+    'background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--vidro-fg,#f3f4f4);border:1px solid var(--vidro-borda,rgba(255,255,255,.12));' +
+    'border-radius:14px;box-shadow:0 14px 34px -10px rgb(0 0 0 / .7);font:500 13px/1.4 var(--f-body,"IBM Plex Sans",sans-serif);overflow:hidden;animation:alc-entra .18s ease-out}' +
+    '.st-alc[hidden]{display:none}@keyframes alc-entra{from{opacity:0;transform:translateY(-6px)}}' +
+    '.alc-h{display:flex;gap:10px;align-items:flex-start;padding:12px 10px 8px 14px;border-bottom:1px solid var(--vidro-borda,rgba(255,255,255,.12))}' +
+    '.alc-h>div{flex:1;min-width:0}.alc-h small{display:block;font:600 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.09em;text-transform:uppercase;color:rgb(243 244 244 / .62)}' +
+    '.alc-h h3{margin:3px 0 0;font:600 19px/1.15 var(--f-mono,"IBM Plex Mono",monospace);letter-spacing:.01em;color:#fff}' +
+    '.alc-h p{margin:3px 0 0;color:rgb(243 244 244 / .72);font-size:12.5px}' +
+    '.alc-x{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-4px 0 0;padding:0;border:0;border-radius:8px;background:none;color:rgb(243 244 244 / .75);font:400 22px/1 sans-serif;cursor:pointer}' +
+    '.alc-x:hover{background:var(--vidro-hover,rgba(255,255,255,.1));color:#fff}' +
+    '.alc-c{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 14px 4px;display:grid;gap:10px}' +
+    '.alc-mun{display:flex;flex-wrap:wrap;gap:4px}.alc-mun span{padding:2px 8px;border-radius:999px;background:rgb(255 255 255 / .08);font-size:12px;white-space:nowrap}' +
+    '.alc-km{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}' +
+    '.alc-km div{padding:7px 9px 6px;border-radius:9px;background:rgb(255 255 255 / .06);box-shadow:inset 0 -3px 0 var(--c)}' +
+    '.alc-km b{display:block;font:600 15px/1.15 var(--f-mono,monospace);font-variant-numeric:tabular-nums}.alc-km span{font:600 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.06em;color:rgb(243 244 244 / .62)}' +
+    '.alc-l{display:grid;gap:5px}.alc-r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline}' +
+    '.alc-r>span{font:600 10.5px/1.3 var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:rgb(243 244 244 / .6)}' +
+    '.alc-r>div{min-width:0;font-variant-numeric:tabular-nums}.alc-r em{font-style:normal;color:rgb(243 244 244 / .62)}.alc-r .alc-esp{color:rgb(243 244 244 / .5);font-style:italic}' +
+    '.alc-bar{display:flex;height:6px;margin:4px 0 2px;border-radius:3px;overflow:hidden;background:rgb(255 255 255 / .08)}.alc-bar i{display:block;height:100%}' +
+    '.alc-sel{display:inline-block;margin:0 4px 0 0;padding:1px 6px;border-radius:5px;background:#b91c1c;color:#fff;font:700 11.5px/1.35 var(--f-mono,monospace)}' +
+    '.alc-os{border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12));padding-top:8px}' +
+    '.alc-os header{display:flex;align-items:center;gap:8px;margin-bottom:5px}.alc-os header b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
+    '.alc-os header em{margin-left:auto;font:500 11.5px var(--f-body,sans-serif);font-style:normal;color:rgb(243 244 244 / .62)}' +
+    '.alc-os h4{margin:6px 0 3px;font:600 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:var(--accent,#f08a5d)}' +
+    '.alc-ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}' +
+    '.alc-o{all:unset;box-sizing:border-box;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;padding:6px 8px;border-radius:8px;cursor:pointer;background:rgb(255 255 255 / .04)}' +
+    '.alc-o:hover,.alc-o[aria-current="true"]{background:rgb(255 255 255 / .11)}.alc-o:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.alc-o.ab{background:rgb(240 138 93 / .13);box-shadow:inset 3px 0 0 var(--accent,#f08a5d)}.alc-o.ab:hover,.alc-o.ab[aria-current="true"]{background:rgb(240 138 93 / .24)}' +
+    '.alc-o>i{width:10px;height:10px;border-radius:3px;box-shadow:0 0 0 1.5px #fff}.alc-o b{font:600 12.5px/1.25 var(--f-mono,monospace);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.alc-o small{grid-column:2/4;font:500 11.5px/1.35 var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}' +
+    '.alc-o .st{font:700 10px/1 var(--f-body,sans-serif);letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:5px;background:rgb(255 255 255 / .1);white-space:nowrap}' +
+    '.alc-o.ab .st{background:rgb(240 138 93 / .25);color:#ffc2a6}.alc-o .pr{color:rgb(243 244 244 / .5)}' +
+    '.alc-mais{all:unset;cursor:pointer;margin-top:4px;font:600 12px var(--f-body,sans-serif);color:var(--accent,#f08a5d)}.alc-mais:hover{text-decoration:underline}' +
+    '.alc-b{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 12px;border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12))}' +
+    '.alc-b button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--vidro-borda,rgba(255,255,255,.16));border-radius:9px;background:rgb(255 255 255 / .04);' +
+    'color:var(--vidro-fg,#f3f4f4);font:600 12.5px/1 var(--f-body,sans-serif);cursor:pointer;white-space:nowrap}' +
+    '.alc-b button:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}.alc-b button:focus-visible,.alc-x:focus-visible,.alc-mais:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.alc-b button.pri{flex:1 1 auto;justify-content:center;border-color:transparent;background:var(--accent,#f08a5d);color:var(--on-accent,#14181b)}.alc-b button.pri:hover{filter:brightness(1.08)}' +
+    '.alc-b kbd{font:600 10.5px var(--f-mono,monospace);padding:1px 4px;border-radius:4px;background:rgb(0 0 0 / .25)}' +
+    '.alc-b svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '#mapa-to .st-alc svg{min-height:0;max-height:none;max-width:none;margin:0}' +
+    '@media (max-width:640px){.st-alc{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58%;border-radius:14px 14px 12px 12px}.alc-r{grid-template-columns:84px minmax(0,1fr)}' +
+    '.alc-b button{min-height:40px}.alc-b button.pri{flex-basis:100%}}' +
+    '@media (prefers-reduced-motion:reduce){.st-alc{animation:none}}' +
+    // o botão Voltar à esquerda do olho (o desenho do .lupa do olho: redondo, vidro escuro)
+    '.st-olho>.st-volta{order:-1;flex:none;display:grid;place-items:center;width:48px;min-height:46px;height:46px;padding:0;border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:999px;' +
+    'background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--vidro-fg,#f3f4f4);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));cursor:pointer}' +
+    '.st-olho>.st-volta:hover{background:#262d33}.st-olho>.st-volta:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:2px}' +
+    '#mapa-to .st-volta svg{width:20px;height:20px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
+    '@media (max-width:640px){.st-olho>.st-volta{width:44px;height:44px;min-height:44px}}' +
+    // o mapa do alimentador abrindo por cima (abreAl): o aviso curto embaixo, e o quadro dele (invisível até ficar pronto)
+    '.st-abrindo{position:absolute;left:50%;bottom:16px;z-index:12;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 16px);' +
+    'padding:9px 14px;border:1px solid var(--cartao-borda,rgba(255,255,255,.16));border-radius:var(--r2,10px);background:var(--cartao,#111314);color:var(--cartao-fg,#f2f3f2);' +
+    'font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif);white-space:nowrap;box-shadow:0 10px 24px -8px rgb(0 0 0 / .6);pointer-events:none}.st-abrindo[hidden]{display:none}' +
+    '.st-abrindo i{flex:none;width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--accent,#fde047);animation:st-gira .8s linear infinite}' +
+    '@keyframes st-gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.st-abrindo i{animation:none}}' +
+    'iframe.st-alfr{position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;border:0;margin:0;padding:0;opacity:0;pointer-events:none;background:transparent;color-scheme:normal}' +
+    'iframe.st-alfr.on{opacity:1;pointer-events:auto}' +
+    '@media (prefers-reduced-motion:no-preference){iframe.st-alfr{transition:opacity .18s ease-out}}' +
+    // a nota da regra das OS de faixa na legenda (o "i")
+    '.lg-i{all:unset;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font:700 10.5px/1 var(--f-body,sans-serif);font-style:italic;cursor:help;opacity:.8}' +
+    '.lg-i:hover,.lg-i:focus-visible{opacity:1;outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.lg-nota{grid-column:1/-1;margin:2px 4px 4px;padding:6px 8px;border-radius:7px;background:rgb(255 255 255 / .06);font:500 11.5px/1.4 var(--f-body,sans-serif);color:rgb(243 244 244 / .8)}.lg-nota[hidden]{display:none}' +
+    '.st-fa i.osq{width:9px;height:9px;border-radius:2px;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #0b0f14}.st-fa i.osa{width:9px;height:9px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #f08a5d,0 0 0 3px #0b0f14}' +
+    '#mapa-to .st-fa .ch-ic{flex:none;display:block;width:15px;height:15px;min-height:0;max-height:none;max-width:none;margin:0 -1px;overflow:visible}';
+  let alcEstilo = false;
+  const poeAlcEstilo = () => { if (alcEstilo) return; alcEstilo = true; const s = document.createElement('style'); s.textContent = ALC_CSS; document.head.append(s); };
+
+  const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC_ZOOM = svgI('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>');
+  const IC_ABRE = svgI('<path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>');
+  const IC_FX = svgI('<path d="M4 20 20 4M7 20h13M4 17V4"/>');
+  function abreCartao(cod, ll) {
+    if (!cod || !map) return;
+    poeAlcEstilo();
+    const g = document.querySelector('.gis-cartao'); if (g) g.remove();   // (um cartão por vez no canto)
+    if (!cartaoAl) {
+      cartaoAl = document.createElement('aside');
+      cartaoAl.className = 'st-alc';
+      cartaoAl.setAttribute('role', 'dialog');
+      cartaoAl.setAttribute('aria-modal', 'false');
+      cartaoAl.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.classList.contains('alc-x')) { fechaCartao(true); return; }
+        if (b.dataset.acao === 'zoom') { zoomAl(cartaoCod); alFixo = cartaoCod; poeRealceLinha(); return; }
+        if (b.dataset.acao === 'abre') { abreAl(cartaoCod); return; }
+        if (b.dataset.acao === 'faixa') { abreAl(cartaoCod, 'faixa'); return; }
+        if (b.dataset.acao === 'mais') { cartaoAl.dataset.todas = '1'; enchCartao(); return; }
+        if (b.dataset.os) {
+          const o = OSF && OSF.os.find(x => x.n === b.dataset.os);
+          if (!o) return;
+          osSel = o.n; realcaOs(o, true);
+          cartaoAl.querySelectorAll('.alc-o').forEach(x => x.setAttribute('aria-current', String(x.dataset.os === osSel)));
+        }
+      });
+      ['pointerdown', 'wheel', 'dblclick', 'mousemove'].forEach(ev => cartaoAl.addEventListener(ev, e => e.stopPropagation()));
+      cartaoAl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechaCartao(true); } });
+      caixa.append(cartaoAl);
+    }
+    const novo = cartaoCod !== cod;
+    cartaoCod = cod; cartaoPonto = ll || null;
+    if (novo) { osSel = null; realcaOs(null); delete cartaoAl.dataset.todas; }
+    cartaoAl.hidden = false;
+    cartaoAl.setAttribute('aria-label', 'Alimentador ' + cod);
+    alFixo = cod; poeRealceLinha();
+    // o que o cartão mostra vem dos arquivos que as camadas já leem (cada um uma vez só)
+    carregaPainel().then(() => { if (cartaoCod === cod) enchCartao(); });
+    ['nae', 'inspecao', 'executadas', 'manutencao'].forEach(pedeDados);
+    if (!F) carregaFaixa().then(() => { if (cartaoCod === cod) enchCartao(); }, () => {});
+    carregaOsf().catch(() => {});
+    enchCartao();
+  }
+  function fechaCartao(foco) {
+    if (!cartaoAl || cartaoAl.hidden) return false;
+    const dentro = cartaoAl.contains(document.activeElement);
+    cartaoAl.hidden = true;
+    cartaoCod = null; cartaoPonto = null; osSel = null; alFixo = null;
+    realcaOs(null); poeRealceLinha();
+    if (dentro || foco) caixaSat.focus({ preventScroll: true });
+    return true;
+  }
+  const kmMini = m => (m >= 99950 ? NF0.format(Math.round(m / 1000)) : NF1.format(m / 1000));
+  const espera = t => `<span class="alc-esp">${t}</span>`;
+  // o resumo das OS de faixa de uma lista (abertas primeiro; das executadas, as mais recentes)
+  function itemOs(o) {
+    const cor = o.aberta ? '#fff' : corAno(o.ano), dt = o.aberta ? (o.cr ? 'criada ' + dataBr(o.cr) : '') : (o.ex ? 'executada ' + dataBr(o.ex) : '');
+    const ext = o.km ? `${NF1.format(o.km)} km` : o.m ? kmTxt(o.m) + ' (GIS)' : '';
+    const abr = [o.ini ? 'de ' + o.ini : '', o.abr && o.abr !== 'até ' + o.ini ? o.abr : ''].filter(Boolean).join(' ');
+    return `<li><button type="button" class="alc-o${o.aberta ? ' ab' : ''}" data-os="${esc(o.n)}" aria-current="${o.n === osSel}" title="Zoom no trecho da OS">` +
+      `<i style="background:${cor}${o.aberta ? ';box-shadow:0 0 0 2px #f08a5d' : ''}"></i><b>${esc(o.n)}</b><span class="st">${OS_SIT[o.s] || o.s}</span>` +
+      `<small>${[dt, ext, abr, o.eq ? 'equipe ' + o.eq : '', o.c === 'prem' ? '<span class="pr">premissa</span>' : ''].filter(Boolean).map(x => (x.startsWith('<') ? x : esc(x))).join(' · ')}</small></button></li>`;
+  }
+  function blocoOs(cod) {
+    if (!OSF) return `<section class="alc-os"><header><b>OS de faixa</b></header>${ERRO.osf === 'falhou' ? espera('as OS de faixa não carregaram') : espera('carregando as OS de faixa…')}</section>`;
+    const todas = (OSF.porAl.get(cod) || []).slice().sort((a, b) => (b.aberta - a.aberta) || String(b.ex || b.cr).localeCompare(String(a.ex || a.cr)));
+    const ab = todas.filter(o => o.aberta).length;
+    let h = `<section class="alc-os"><header><b>OS de faixa</b><em>${todas.length ? `${NF0.format(todas.length)} · ${NF0.format(ab)} aberta${ab === 1 ? '' : 's'}` : 'nenhuma desde 2022'}</em></header>`;
+    if (!todas.length) return h + '</section>';
+    const aqui = cartaoPonto ? osPerto(todas, cartaoPonto, 60) : [];
+    if (aqui.length) h += `<h4>Neste trecho (${aqui.length})</h4><ul class="alc-ol">${aqui.map(itemOs).join('')}</ul><h4>Todas do alimentador</h4>`;
+    const n = cartaoAl.dataset.todas ? todas.length : 6, lst = todas.filter(o => !aqui.includes(o));
+    h += `<ul class="alc-ol">${lst.slice(0, n).map(itemOs).join('')}</ul>`;
+    if (lst.length > n) h += `<button type="button" class="alc-mais" data-acao="mais">Ver todas (${NF0.format(lst.length)})</button>`;
+    return h + '</section>';
+  }
+  function enchCartao() {
+    if (!cartaoAl || !cartaoCod) return;
+    const cod = cartaoCod, P = PAINEL && PAINEL[cod], a = infoAl(cod);
+    const rolagem = cartaoAl.querySelector('.alc-c') ? cartaoAl.querySelector('.alc-c').scrollTop : 0, focoOs = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.os;
+    const muns = M.muns.map(m => ({ m, a: m.als.find(x => x.cod === cod) })).filter(x => x.a).sort((x, y) => y.a.m - x.a.m);
+    const se = (P && P[3]) || a.se || '';
+    // km de T1/T2/T3 (GIS)
+    const km = P ? [P[0], P[1], P[2]] : null;
+    const kmH = `<div class="alc-km">${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`;
+    const linhas = [];
+    // NAE (Crítica, 12 meses: o nae.txt)
+    const N = DADOS.nae, an = N && N.als.find(x => x.cod === cod);
+    linhas.push(['NAE', !N ? espera(ERRO.nae === 'falhou' ? 'não carregou' : 'carregando…') : an ? (() => {
+      let t = 0, t3 = 0; for (const tr of an.tr) { t += tr.n; t3 += tr.n3; }
+      return `<span class="alc-sel">${NF0.format(t)}</span>no T1/T2${t3 ? ` <em>· +${NF0.format(t3)} nos ramais</em>` : ''} <em>· ${esc(mesesTxt(N.meses))}</em>`;
+    })() : '<em>sem NAE no período</em>']);
+    // Faixa: km de cada situação (os pedaços, a REGRA lá em cima) e a última limpeza
+    if (!F) linhas.push(['Faixa', espera('carregando…')]);
+    else {
+      const fa = F.als.find(x => x.cod === cod);
+      if (!fa) linhas.push(['Faixa', '<em>sem T1/T2 no arquivo da faixa</em>']);
+      else {
+        const k = { dia: 0, vence: 0, vencida: 0, sem: 0 };
+        let ult = '', tot = 0;
+        for (const t of fa.tr) {
+          if (t.ult && t.ult > ult) ult = t.ult;
+          if (t.pec.length) for (const pc of t.pec) k[pc.sit] += pc.m; else k[t.sitV || 'sem'] += t.m;
+        }
+        SIT.forEach(s => { tot += k[s]; });
+        const bar = `<div class="alc-bar">${SIT_LEG.map(s => (k[s] ? `<i style="width:${(100 * k[s] / tot).toFixed(1)}%;background:${SIT_COR[s]}" title="${SIT_NOME[s]}: ${kmTxt(k[s])}"></i>` : '')).join('')}</div>`;
+        const p = SIT_LEG.filter(s => k[s] >= 50).map(s => `<span style="color:${SIT_COR[s]}">●</span> ${SIT_CURTO[s]} ${kmMini(k[s])}`).join(' &nbsp;');
+        linhas.push(['Faixa', `${p || '<em>sem trechos</em>'}${bar}<em>${ult ? 'última limpeza ' + dataBr(ult) : 'sem limpeza registrada'}${F.hoje ? ' · situação em ' + dataBr(F.hoje) : ''} (km)</em>`]);
+      }
+    }
+    // Inspeção: o km de cada ano (o mais recente de cada pedaço)
+    const I = DADOS.inspecao, ai = I && I.als.find(x => x.cod === cod);
+    linhas.push(['Inspeção', !I ? espera(ERRO.inspecao === 'falhou' ? 'não carregou' : 'carregando…') : !ai ? '<em>sem inspeção registrada no T1/T2</em>' : (() => {
+      const k = {}; let sem = 0;
+      for (const p of ai.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m; else sem += p.m;
+      const anos = Object.keys(k).map(Number).sort((x, y) => y - x);
+      return anos.slice(0, 3).map(y => `<span style="color:${inCorAno(y)}">●</span> ${y} ${kmTxt(k[y])}`).join(' &nbsp;') + (sem ? ` <em>· ${kmTxt(sem)} sem</em>` : '');
+    })()]);
+    // Manutenções executadas (por ano) e as OS da inspeção (Insp→manut) abertas
+    const E = DADOS.executadas;
+    linhas.push(['Manutenção', !E ? espera(ERRO.executadas === 'falhou' ? 'não carregou' : 'carregando…') : (() => {
+      const ia = E.cods.indexOf(cod), k = {};
+      if (ia < 0) return '<em>sem serviços registrados no T1/T2</em>';
+      for (let i = 0; i < E.al.length; i++) if (E.al[i] === ia) for (let j = E.ini[i]; j < E.ini[i + 1]; j++) k[E.ys[j]] = (k[E.ys[j]] || 0) + E.ns[j];
+      const anos = Object.keys(k).map(Number).filter(y => y > 0).sort((x, y) => y - x);
+      return anos.length ? anos.slice(0, 3).map(y => `${y}: <b>${NF0.format(k[y])}</b>`).join(' &nbsp;') + ' <em>serviços</em>' : '<em>sem serviços datados</em>';
+    })()]);
+    const G = DADOS.manutencao;
+    linhas.push(['OS abertas', !G ? espera(ERRO.manutencao === 'falhou' ? 'não carregou' : 'carregando…') : (() => {
+      const ia = G.cods.indexOf(cod), k = [0, 0, 0, 0];
+      if (ia >= 0) for (let i = 0; i < G.al.length; i++) if (G.al[i] === ia) for (let j = 0; j < 4; j++) k[j] += G.ns[4 * i + j];
+      const venc = k[MN_SIT.indexOf('venc')] || 0, pend = k[MN_SIT.indexOf('pend')] || 0, fx = OSF ? (OSF.porAl.get(cod) || []).filter(o => o.aberta).length : null;
+      return `${venc ? `<span class="alc-sel" style="background:${MN_COR[MN_SIT.indexOf('venc')]}">${NF0.format(venc)}</span>vencidas · ` : ''}${NF0.format(pend)} no prazo <em>(da inspeção)</em>` +
+        (fx != null ? ` · <b>${NF0.format(fx)}</b> de faixa` : '');
+    })()]);
+    const MAC_M = MAC ? '⌘M' : 'Ctrl+M';
+    cartaoAl.innerHTML = `<header class="alc-h"><div><small>Alimentador</small><h3>${esc(cod)}</h3>` +
+      `<p>${esc([se, P && P[4] ? 'polo ' + P[4] : ''].filter(Boolean).join(' · ') || ' ')}</p></div>` +
+      '<button type="button" class="alc-x" aria-label="Fechar o cartão (Esc)" title="Fechar (Esc)">×</button></header>' +
+      `<div class="alc-c">${muns.length ? `<div class="alc-mun" aria-label="Municípios">${muns.slice(0, 6).map(x => `<span>${esc(x.m.nome)}</span>`).join('')}${muns.length > 6 ? `<span>+${muns.length - 6}</span>` : ''}</div>` : ''}` +
+      kmH + `<div class="alc-l">${linhas.map(([t, v]) => `<div class="alc-r"><span>${t}</span><div>${v}</div></div>`).join('')}</div>${blocoOs(cod)}</div>` +
+      `<div class="alc-b"><button type="button" data-acao="zoom">${IC_ZOOM}Zoom na rede</button>` +
+      `<button type="button" data-acao="faixa" title="O mapa do alimentador já no modo Limpeza de faixa: escolher trechos, croqui e relatório">${IC_FX}Faixa <kbd>${MAC_M}</kbd></button>` +
+      `<button type="button" class="pri" data-acao="abre">${IC_ABRE}Abrir painel completo</button></div>`;
+    const c = cartaoAl.querySelector('.alc-c'); if (c && rolagem) c.scrollTop = rolagem;
+    if (focoOs) { const f = cartaoAl.querySelector(`[data-os="${CSS.escape(focoOs)}"]`); if (f) f.focus({ preventScroll: true }); }
+  }
+
+  // ---------- o mapa do alimentador completo, aberto aqui mesmo por cima (o abreAl de antes, sem mexer no endereço) ----------
+  // A página dele carrega num quadro (iframe.st-alfr) por cima do satélite, invisível, com ?cheia=1 (telacheia.js: a tela
+  // cheia; no PC a gaveta aberta, no celular a aba) e ?vista=lat,lon,zoom (o mesmo lugar no mesmo pixel); com modo
+  // 'faixa', ?modo=faixa (modo-faixa-rascunho.js: já no Ctrl+M). Quando ele avisa que está pronto ('st-al' {tipo:
+  // 'pronto'}), entra num esmaecer curto. Esc, o ✕ da tela cheia dele e o Ctrl+S ('sai') voltam ao satélite como estava;
+  // o ✕ do aberto no menu Alimentadores ('limpa') também. Enquanto carrega: "Abrindo …" e Esc cancela.
+  let sob = null;                                          // { cod, fr, t0, on, aviso, cargas }
+  const urlAlP = (cod, extra) => `alimentadores/${encodeURIComponent(cod)}/?cheia=1${extra || ''}`;
+  function abreAl(cod, modo) {
+    if (!cod) return false;
+    if (!map || estado !== 'on') return false;
+    if (sob && sob.cod === cod && !modo) return true;     // clique repetido não recomeça
+    if (sob) tiraSob(sob, false);
     const r = caixaSat.getBoundingClientRect(), c = map.containerPointToLatLng([-r.left, -r.top]);
-    const vista = `&vista=${c.lat.toFixed(6)},${c.lng.toFixed(6)},${map.getZoom().toFixed(4)}`;
+    const vista = `&vista=${c.lat.toFixed(6)},${c.lng.toFixed(6)},${map.getZoom().toFixed(4)}` + (modo ? '&modo=' + modo : '');
     const fr = document.createElement('iframe');
     fr.className = 'st-alfr';
     fr.title = `Mapa do alimentador ${cod}`;
     fr.setAttribute('allow', 'fullscreen; clipboard-write');
     fr.setAttribute('aria-hidden', 'true');
-    const s = sob = { cod, fr, t0: performance.now(), on: false, hist, aviso: 0, cargas: 0 };
+    const s = sob = { cod, fr, t0: performance.now(), on: false, aviso: 0, cargas: 0, modo: modo || '' };
     tempos.alClique = s.t0; tempos.alPronto = tempos.alVisivel = null;
     fr.addEventListener('st-al', e => recebeSob(s, e.detail || {}));
     fr.addEventListener('load', () => carregouSob(s));
     fr.src = RAIZ + urlAlP(cod, vista);
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).append(fr);
     caixaSat.style.cursor = 'progress';
-    s.aviso = setTimeout(() => { if (sob === s && !s.on) avisoSob(`Abrindo ${cod}…`); }, 250);
-    try {
-      const u = new URL(location.href); u.searchParams.set('al', cod);
-      const st = Object.assign({}, history.state || {}, { stAl: cod });
-      if (hist || semHist) history.replaceState(st, '', u.href); else { history.pushState(st, '', u.href); s.hist = true; }
-      paiAl(cod);
-    } catch (e) { /* sem history: o Voltar não fecha */ }
+    s.aviso = setTimeout(() => { if (sob === s && !s.on) avisoSob(`Abrindo ${cod}${modo === 'faixa' ? ' no modo Limpeza de faixa' : ''}…`); }, 250);
+    return true;
   }
   function avisoSob(txt) {
     let a = caixa.querySelector('.st-abrindo');
     if (!txt) { if (a) a.hidden = true; return; }
+    poeAlcEstilo();
     if (!a) { a = document.createElement('div'); a.className = 'st-abrindo'; a.setAttribute('role', 'status'); a.innerHTML = '<i aria-hidden="true"></i><span></span>'; caixa.append(a); }
     a.lastChild.textContent = txt;
     a.hidden = false;
@@ -2572,11 +3216,11 @@
     } else if (d.tipo === 'sai') fechaAl();
     else if (d.tipo === 'limpa') limpaAl(d.vista);
   }
-  // o ✕ do aberto no menu Alimentadores dele (selecionados.js): fecha o quadro (o aberto e os selecionados saem com ele) e
-  // o satélite fica limpo, como num Ctrl+S novo: na vista em que estava o mapa dele (o ponto do canto de cima à esquerda da
-  // janela e o zoom, como o ?vista= da ida), sem nenhum alimentador realçado e sem o ?al no endereço
+  // o ✕ do aberto no menu Alimentadores dele (selecionados.js): fecha o quadro e o satélite fica na vista em que estava o
+  // mapa dele, sem alimentador realçado
   function limpaAl(v) {
     fechaAl();
+    fechaCartao();
     realca(null);
     if (balao) balao.hidden = true;
     if (!map || !Array.isArray(v) || !v.every(Number.isFinite)) return;
@@ -2589,54 +3233,67 @@
     try { w = s.fr.contentWindow; void w.location.pathname; } catch (e) { w = null; }
     s.cargas++;
     const ok = w && /\/alimentadores\/[^/]+\/$/.test(w.location.pathname) && w.document.querySelector('.mapbox');
-    if (ok) return;                                       // (a página avisa 'pronto' sozinha)
+    if (ok) {                                             // (a página avisa 'pronto' sozinha)
+      // vigia: a página chegou mas os scripts dela não (servidor ocupado recusando conexões): sem o mapa dela em 20 s, sai
+      clearTimeout(s.vigia);
+      s.vigia = setTimeout(() => {
+        if (sob !== s || s.on) return;
+        let m = false; try { m = !!s.fr.contentWindow.__map; } catch (e) { /* saiu */ }
+        if (m) return;
+        fechaAl();
+        avisoSob(`O mapa de ${s.cod} não abriu (o servidor não respondeu): tente de novo`);
+        setTimeout(() => { if (!sob) avisoSob(null); }, 4000);
+      }, 20000);
+      return;
+    }
     if (s.cargas === 1 || !w) {                            // não abriu (sem rede, página que não existe)
       fechaAl();
       avisoSob(`O mapa de ${s.cod} não abriu`);
       setTimeout(() => { if (!sob) avisoSob(null); }, 3000);
       return;
     }
-    const href = w.location.href, aqui = new URL(location.href), u = new URL(href);
-    if (u.pathname === aqui.pathname || u.pathname === new URL(RAIZ).pathname) { fechaAl(); return; }   // de volta à página inicial: só fecha
-    fechaAl(true); location.href = href;                   // outra página: no lugar desta
+    const href = w.location.href, u = new URL(href);
+    if (u.pathname === location.pathname || u.pathname === new URL(RAIZ).pathname) { fechaAl(); return; }   // de volta à página inicial: só fecha
+    fechaAl(); location.href = href;                       // outra página (um link dele): no lugar desta
   }
-  // tira o quadro (com o esmaecer, se já estava à vista)
   function tiraSob(s, suave) {
-    clearTimeout(s.aviso);
+    clearTimeout(s.aviso); clearTimeout(s.vigia);
     if (sob === s) { sob = null; avisoSob(null); caixaSat.style.cursor = ''; }
     const fr = s.fr, foco = fr.contains(document.activeElement) || document.activeElement === fr;
     fr.classList.remove('on');
     fr.setAttribute('aria-hidden', 'true');
-    if (foco || document.activeElement === document.body) caixaSat.focus({ preventScroll: true });
+    if (foco || document.activeElement === document.body) {
+      const v = cartaoAl && !cartaoAl.hidden && cartaoAl.querySelector('[data-acao="abre"]');
+      (v || caixaSat).focus({ preventScroll: true });
+    }
     if (suave && s.on && !calmo()) setTimeout(() => fr.remove(), 200); else fr.remove();
   }
-  // fecha o mapa do alimentador: o satélite como estava (semHist: a entrada do histórico fica, ex.: vai trocar de página)
-  function fechaAl(semHist) {
-    const s = sob;
-    if (!s) return;
-    tiraSob(s, true);
-    try {
-      if (s.hist && !semHist && history.state && history.state.stAl === s.cod) { s.hist = false; history.back(); }
-      else if (!semHist) { const st = Object.assign({}, history.state || {}); delete st.stAl; history.replaceState(st, '', semAl(location.href)); paiAl(null); }
-    } catch (e) { /* sem history */ }
+  function fechaAl() { const s = sob; if (!s) return false; tiraSob(s, true); return true; }
+
+  // ---------- Voltar (o botão à esquerda do olho e o Esc): um passo de cada vez ----------
+  // o mapa do alimentador aberto por cima → o cartão do alimentador → o ponto marcado pela busca → sobe um nível do mapa
+  // → no estado inteiro, sem nada aberto, sai da tela cheia (de volta à Central: o topo e o dock aparecem)
+  function voltar() {
+    if (fechaAl()) return 'al';
+    if (fechaCartao(true)) return 'cartao';
+    if (pino) { tiraPino(); return 'pino'; }
+    if (estado === 'on' && niv.reg) { sobe(); return 'nivel'; }
+    if (cheia()) { telaCheia(false); return 'cheia'; }
+    return '';
   }
-  addEventListener('popstate', e => {
-    const st = e.state || {};
-    if (sob && st.stAl !== sob.cod) { const s = sob; s.hist = false; tiraSob(s, true); paiAl(st.stAl || null); if (st.stAl && estado === 'on') abreAl(st.stAl, true); return; }
-    if (!sob && st.stAl && estado === 'on') { abreAl(st.stAl, true); if (sob) sob.hist = true; return; }   // Avançar de volta a ele
-    if (!st.stAl) paiAl(null);
-  });
-  // toque (dedo) acima do município: a linha embaixo do dedo é difícil de evitar no mapa inteiro, então o toque entra na área
-  // (sem o balão do mouse, o dedo não saberia que ia abrir um alimentador); no município, o toque na linha abre o mapa dele aqui (abreAl)
+  // toque (dedo) acima do município: a linha embaixo do dedo é difícil de evitar no mapa inteiro, então o toque entra na
+  // área. No resto, sem mouse, o toque na linha faz o que o mouse faz ao passar: o balão (o código do alimentador) e, na
+  // vista Por ano, as etiquetas das OS dele. O clique do mouse na linha não faz nada (o balão já está à vista)
   let ponteiro = 'mouse';
   function cliqueLinha(cod, e) {
     const oe = e && e.originalEvent, tipo = (oe && oe.pointerType) || ponteiro;
     if (tipo === 'touch' && fronteira && !niv.mun && e.latlng) { cliqueArea(e.latlng); return; }
     if (oe) oe._stLinha = true;
-    // toque na vista Por ano da visão Limpeza: o 1º mostra as etiquetas das OS do alimentador (sem mouse, não há outro
-    // jeito de vê-las); o 2º, no mesmo, abre
-    if (tipo === 'touch' && ativo === conjA && rotAl !== cod) { clearTimeout(rotT); rotAl = cod; pedeRotulos(); return; }
-    abreAl(cod);
+    abreCartao(cod, e && e.latlng);                       // o cartão do alimentador (pedido do usuário: o painel ao clicar na linha)
+    if (tipo !== 'touch') return;
+    if (ativo === conjA && rotAl !== cod) { clearTimeout(rotT); rotAl = cod; pedeRotulos(); }
+    realca(cod);
+    if (e && e.latlng && oe) aoMover(e);
   }
   // para onde o clique (ou o toque) num ponto leva: a área do nível de baixo, ou a vizinha (outra regional, outro polo,
   // outro município do polo); no próprio município aberto, nada (só as linhas)
@@ -2658,7 +3315,7 @@
     if (n.mun) {
       const m = porCod[n.mun];
       return cab(m.nome, numMun(m)) + `<small>Polo ${esc(m.polo)} · ${m.slug ? `${nAls(m.als.length)} · ${kmTxt(kmMun(m))}` : 'sem dados ainda'}</small>` +
-        '<small class="c">Clique para ver os alimentadores</small>';
+        '<small class="c">Clique para abrir o município</small>';
     }
     if (n.pol) {
       const p = D.pol[n.pol];
@@ -2677,6 +3334,21 @@
     balao.style.left = Math.max(4, Math.min(x, r.width - w - 6)) + 'px';
     balao.style.top = Math.max(4, y + h > r.height - 4 ? ev.clientY - r.top - h - 12 : y) + 'px';
   }
+  // vista Vencimento: a situação do pedaço embaixo do mouse, a limpeza dele e o vencimento (a REGRA lá em cima)
+  function balaoVenc(t, pc) {
+    const sit = pc ? pc.sit : t.sitV, data = pc ? pc.data : t.ult, venc = pc ? pc.vence : t.venc;
+    // (data certa: a única OS do trecho no ano; várias: o intervalo e a situação pela mais antiga; trecho sem pedaços: a
+    // última limpeza do trecho)
+    const ddm = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const cada = `${esc(t.cls)} a cada ${t.prazo} anos`;
+    const quando = !data ? `<small>Sem registro de limpeza aqui · ${cada}</small>`
+      : pc && pc.est ? `<small>Limpo em ${data.slice(0, 4)}, dia incerto (OS do trecho de ${ddm(data)} a ${ddm(pc.dataMax)})</small>` +
+        `<small>Vence entre ${dataBr(venc)} e ${dataBr(pc.venceMax)} · ${cada}</small>` +
+        (pc.sitMax !== sit ? `<small>Cor pela OS mais antiga (pela mais nova: ${SIT_NOME[pc.sitMax].toLowerCase()})</small>` : '')
+      : `<small>${pc ? 'Limpo em' : 'Última limpeza do trecho em'} ${dataBr(data)} · vence em ${dataBr(venc)} · ${cada}</small>`;
+    return `<small class="st-fx-t" data-sit="${sit}"><i style="background:${SIT_COR[sit]}"></i>Trecho ${esc(t.nome)} · ${SIT_NOME[sit]}</small>` + quando +
+      (F && F.hoje ? `<small>Situação em ${dataBr(F.hoje)} · trecho com ${kmTxt(t.m)}</small>` : '');
+  }
   function aoMover(e) {
     if (estado !== 'on' || voandoN) { balao.hidden = true; return; }
     const ev = e.originalEvent;
@@ -2693,14 +3365,14 @@
         const i = classeNae(naeDe(t), faixasNae());
         poeBalao(cabA + `<small class="st-fx-t"><i style="background:${i ? corNae(i) : FUNDOCOR}"></i>Trecho ${esc(t.nome)} · ${NF0.format(t.n)} NAE` +
           `${t.n3 ? ` (+${NF0.format(t.n3)} nos ramais T3${naeRam.on ? '' : ', fora da cor'})` : ''}</small>` +
-          `<small>${esc(t.cls)} · ${kmTxt(t.m)} · ${esc(mesesTxt(DADOS.nae && DADOS.nae.meses))}</small>` + extraPts(e) + '<small class="c">Clique para abrir o mapa do alimentador aqui</small>', ev);
+          `<small>${esc(t.cls)} · ${kmTxt(t.m)} · ${esc(mesesTxt(DADOS.nae && DADOS.nae.meses))}</small>` + extraPts(e), ev);
         return;
       }
       if (t && ativo === conjI) {                          // Inspeção: o pedaço embaixo do mouse
         const a0 = t.base ? null : t.anos.find(x => !inspOff.has(x));
         poeBalao(cabA + `<small class="st-fx-t"><i style="background:${a0 ? inCorAno(a0) : FUNDOCOR}"></i>${a0 ? 'Inspecionado em ' + a0 +
           (t.anos.length > 1 ? ' (também ' + t.anos.filter(x => x !== a0).join(', ') + ')' : '') : 'Sem inspeção registrada aqui'}</small>` +
-          extraPts(e) + '<small class="c">Clique para abrir o mapa do alimentador aqui</small>', ev);
+          extraPts(e), ev);
         return;
       }
       if (t && ativo === conjA) {                           // vista Por ano: o trecho, o ano do pedaço, a última limpeza e os km limpos
@@ -2708,23 +3380,21 @@
         poeBalao(`<span class="h"><b class="cod">${esc(sobre)}</b>${am ? `<i>${esc(numAl(sobre, m))}</i>` : ''}</span>` +
           `<small class="st-fx-t"><i style="background:${a0 ? corAno(a0) : FUNDOCOR}"></i>Trecho ${esc(t.nome)} · ${a0 ? 'limpo em ' + a0 + (pc.anos.length > 1 ? ' (antes ' + pc.anos.slice(1).join(', ') + ')' : '') : 'sem registro de limpeza aqui'}</small>` +
           (pc && pc.mk ? `<small>${[pc.mk.includes('c') ? 'OS criada' : '', pc.mk.includes('p') ? 'OS pendente' : ''].filter(Boolean).join(' · ')} neste pedaço</small>` : '') +
-          `<small>${t.ult ? 'Última limpeza do trecho ' + dataBr(t.ult) : 'Trecho sem registro de limpeza'} · ${t.limpo < 1000 ? Math.round(t.limpo) + " m" : NF1.format(t.limpo / 1000)} de ${kmTxt(t.m)} limpos · ${esc(t.cls)} a cada ${t.prazo} anos</small>` +
-          '<small class="c">Clique para abrir o mapa do alimentador aqui</small>', ev);
+          `<small>${t.ult ? 'Última limpeza do trecho ' + dataBr(t.ult) : 'Trecho sem registro de limpeza'} · ${t.limpo < 1000 ? Math.round(t.limpo) + " m" : NF1.format(t.limpo / 1000) + ' km'} de ${kmTxt(t.m)} limpos · ${esc(t.cls)} a cada ${t.prazo} anos</small>`, ev);
         return;
       }
       poeBalao(`<span class="h"><b class="cod">${esc(sobre)}</b>${am ? `<i>${esc(numAl(sobre, m))}</i>` : ''}</span>` +
         (a.se || am ? `<small>${esc(a.se || '')}${am ? `${a.se ? ' · ' : ''}${kmTxt(am.m)} em ${esc(m.nome)}` : ''}</small>` : '') +
-        (t && ativo === conjF ? `<small class="st-fx-t" data-sit="${t.sit}"><i style="background:${SIT_COR[t.sit]}"></i>Trecho ${esc(t.nome)} · ${SIT_NOME[t.sit]}</small>` +
-          `<small>${t.ult ? 'Última limpeza ' + dataBr(t.ult) : 'Sem registro de limpeza'} · ${esc(t.cls)} a cada ${t.prazo} anos · ${kmTxt(t.m)}</small>` : '') +
-        (semRede.has(sobre) && (!t || t.semDado || t.base) ? '<small>Sem rede no cadastro (só o ponto)</small>' : '') + extraPts(e) +
-        '<small class="c">Clique para abrir o mapa do alimentador aqui</small>', ev);
+        (t && ativo === conjF ? balaoVenc(t, pcEm) : '') +
+        (semRede.has(sobre) && (!t || t.semDado || t.base) ? '<small>Sem rede no cadastro (só o ponto)</small>' : '') + extraPts(e), ev);
       return;
     }
     const pt = pontos.em(e.containerPoint);                 // um losango ou foco embaixo do mouse
+    osHover(pt && pt.os);
     if (pt) {
       realceArea(null);
-      map.getContainer().style.cursor = pt.al ? 'pointer' : '';
-      poeBalao(pt.html + (pt.al ? '<small class="c">Clique para abrir o mapa do alimentador aqui</small>' : ''), ev);
+      map.getContainer().style.cursor = pt.os ? 'pointer' : '';
+      poeBalao(pt.html, ev);
       return;
     }
     const n = fronteira ? destino(e.latlng) : null;            // (Fronteira desligada: sem a navegação por áreas)
@@ -2747,7 +3417,7 @@
   // mais recente para a mais antiga, cada uma só se couber sem cobrir outra, as bandeirinhas, os nomes ou a coluna da
   // esquerda (até ROT_MAX). No município, os trechos sem OS ganham o nome num rótulo leve, se couber. Refeitas no fim de
   // cada movimento, no pouso e ao ligar ou desligar um ano.
-  // Só as do alimentador embaixo do mouse (rotAl; pedido do usuário: as etiquetas só quando passar o mouse; clique abre),
+  // Só as do alimentador embaixo do mouse (rotAl; pedido do usuário: as etiquetas só quando passar o mouse),
   // em qualquer zoom; ficam ROT_FICA ms depois que o mouse sai da linha (a linha é fina: sem piscar). No toque, o 1º
   // toque numa linha (cliqueLinha).
   const ROT_MAX = [50, 18], ROT_FICA = 1200, ZROT = 12;   // ZROT: só de perto (pedido do usuário: "só com bastante zoom")
@@ -2986,41 +3656,32 @@
         rotulo: `Abrir o polo ${p}, ${numGrupo(D.pol[p].ms)}` })), [r]);
     } else if (!niv.mun) nomes(D.pol[niv.pol], quieto);
   }
-  // cartão do município aberto (na coluna da esquerda): nome e número, o resumo, o "Abrir … →" (como o do mapa dos
-  // municípios, window.ARGOS_PAG.mun: o mapa do alimentador com mais rede nele, com os seguintes selecionados; ao lado, o
-  // link menor da página do município) e a lista dos alimentadores dele (mouse realça a linha; clique abre a página)
+  // cartão do município aberto (na coluna da esquerda): nome e número, o resumo e o link da página do município
   function poeCartaoMun() {
     poeLado();
     const m = niv.mun && porCod[niv.mun];
     lado.classList.toggle('st-niv', !!niv.reg);
     lgs.classList.toggle('st-niv', !!niv.reg);
     if (!m) { cartaoMun.hidden = true; cartaoMun.innerHTML = ''; lgsMax(); return; }
-    const lista = m.als.slice().sort((a, b) => b.m - a.m), pg = window.ARGOS_PAG, hPag = `municipios/${m.slug}/`;
-    const href = pg && pg.mun ? pg.mun(m) : hPag, ir = h => (pg && pg.url ? pg.url(h) : RAIZ + h);
-    const url = ir(href), fora = pg && pg.alvo ? pg.alvo : '', noMapa = href !== hPag;
-    const nSel = Math.min(lista.length - 1, 10);
-    const dica = noMapa && lista.length ? ` title="${esc(`Mapa do ${lista[0].cod}, o de mais rede em ${m.nome}` + (nSel > 0 ? `, com mais ${nSel} alimentador${nSel > 1 ? 'es' : ''} do município` : ''))}"` : '';
+    // (sem o "Abrir … →" do mapa do alimentador e sem a lista dos alimentadores: tudo já está plotado no satélite; fica o
+    // link da página do município)
+    const pg = window.ARGOS_PAG, hPag = `municipios/${m.slug}/`, ir = h => (pg && pg.url ? pg.url(h) : RAIZ + h), fora = pg && pg.alvo ? pg.alvo : '';
     cartaoMun.setAttribute('aria-label', `Município ${m.nome}`);
     cartaoMun.innerHTML = `<span class="st-mun-h"><b>${esc(m.nome)}</b><i class="st-sel">${esc(numMun(m))}</i></span>` +
       `<small>${m.slug ? `${nAls(m.als.length)} · ${kmTxt(kmMun(m))} de rede` : 'sem dados ainda'}</small><small class="st-mun-pr">Polo ${esc(m.polo)} · Regional ${esc(m.reg)}</small>` +
-      `<span class="st-mun-x">${m.slug ? `<a class="st-mun-a" href="${esc(url)}" data-p="${esc(href)}"${dica}${fora}>Abrir ${esc(m.nome)} →</a>` : ''}` +
-      (lista.length ? `<button type="button" class="st-mun-b" aria-expanded="false" aria-controls="st-mun-l">Alimentadores<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : '') +
-      (m.slug && noMapa ? `<a class="st-mun-p" href="${esc(ir(hPag))}"${fora}>Página do município</a>` : '') +
-      '</span><div class="st-mun-l" id="st-mun-l" hidden>' + lista.map(a => `<button type="button" class="st-al" data-al="${esc(a.cod)}" title="Clique para abrir o mapa do alimentador aqui">` +
-        `<b>${esc(a.cod)}</b><i class="st-sel">${esc(numAl(a.cod, m))}</i><em>${kmTxt(a.m)} aqui${a.se ? ' · ' + esc(a.se) : ''}</em></button>`).join('') + '</div>';
+      (m.slug ? `<span class="st-mun-x"><a class="st-mun-p" href="${esc(ir(hPag))}"${fora}>Página do município</a></span>` : '');
     cartaoMun.hidden = false;
     lado.hidden = false;
     lgsMax();
   }
   function poeTrilha() {
     if (!trilha) {
-      const ref = barra && barra.querySelector('.mt-polos');
-      if (!barra) return;
+      poeLado();
       trilha = document.createElement('span');
       trilha.className = 'mt-polos st-trilha';
       trilha.setAttribute('role', 'group');
       trilha.hidden = true;
-      if (ref) ref.after(trilha); else barra.append(trilha);
+      olhoEl.append(trilha);                               // (na 1ª linha da coluna, depois do olho)
       trilha.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
@@ -3069,6 +3730,14 @@
     map = L.map(caixaSat, { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, maxZoom: 19, minZoom: 0,
       fadeAnimation: true, maxBoundsViscosity: 1, worldCopyJump: false });
     map.attributionControl.setPrefix(false);
+    // roda rápida (pedido do usuário, "zoom reverso meio bugado"): o Leaflet jogava fora os giros que chegavam durante a
+    // animação do zoom (250 ms; _tryAnimatedZoom devolve true sem fazer nada e o _delta já foi zerado): o giro espera a
+    // animação acabar, somado aos seguintes
+    { const sw = map.scrollWheelZoom, perf = sw._performZoom;
+      sw._performZoom = function () {
+        if (this._map._animatingZoom) { clearTimeout(this._timer); this._timer = setTimeout(L.Util.bind(this._performZoom, this), 40); return; }
+        return perf.call(this);
+      }; }
     const v0 = vistaDoSvg();
     map.setView(v0 ? v0.c : limTO.getCenter(), v0 ? v0.z : 7, { animate: false });
     await divisao();
@@ -3090,9 +3759,16 @@
     // (o mouse saindo pelo canvas das linhas não chega ao mouseout do mapa: o Leaflet entrega esse evento só à linha)
     caixaSat.addEventListener('pointerleave', () => { realca(null); realceArea(null); balao.hidden = true; map.getContainer().style.cursor = ''; });
     map.on('click', e => {
-      if (rotAl && ponteiro === 'touch' && !(e.originalEvent && e.originalEvent._stLinha)) { rotAl = null; pedeRotulos(); }
-      const pt = !(e.originalEvent && e.originalEvent._stLinha) && pontos.em(e.containerPoint);   // um ponto: o alimentador dele
-      if (pt && pt.al && estado === 'on' && !voandoN && !(ponteiro === 'touch' && fronteira && !niv.mun)) { abreAl(pt.al); return; }
+      const naLinha = !!(e.originalEvent && e.originalEvent._stLinha);
+      if (ponteiro === 'touch' && !naLinha) { if (rotAl) { rotAl = null; pedeRotulos(); } realca(null); if (balao) balao.hidden = true; }
+      // um ponto (losango, foco, número da NAE): no toque, o balão dele (o mouse já o mostra ao passar); não abre nada
+      const pt = !naLinha && pontos.em(e.containerPoint);
+      if (pt && pt.os && estado === 'on' && !voandoN && OSF) {   // uma OS de faixa: o cartão do alimentador dela, com a OS escolhida
+        const o = OSF.os.find(q => q.n === pt.os);
+        if (o) { abreCartao(o.al, e.latlng); osSel = o.n; realcaOs(o, false); enchCartao(); }
+        return;
+      }
+      if (pt && estado === 'on' && !voandoN && !(ponteiro === 'touch' && fronteira && !niv.mun)) { if (ponteiro === 'touch' && e.originalEvent) poeBalao(pt.html, e.originalEvent); return; }
       cliqueArea(e.latlng);
     });
     caixaSat.addEventListener('pointerdown', e => { ponteiro = e.pointerType || 'mouse'; }, true);
@@ -3102,22 +3778,29 @@
     map.on('zoomend', () => grupos.forEach(g => g.forEach(pl => { if (pl._stCls !== 'PT') L.setOptions(pl, estiloDe(pl, false)); })));
     // o realce da linha: some no zoom e volta com as partes da vista nova (no fim de cada movimento)
     map.on('zoomanim zoom', () => { if (rlCv) rlCv.style.display = 'none'; });
-    rend._aoAtualizar = () => { if (sobre) poeRealceLinha(); };
+    // a legenda das OS de faixa: os números da vista (e o "aproxime" de longe)
+    map.on('moveend', () => { if (estado === 'on' && !voandoN && cams.has('faixa') && (map.getZoom() >= Z_OS || osZq !== false)) { osZq = map.getZoom() >= Z_OS; poeAviso(legenda()); } });
+    rend._aoAtualizar = () => { if (sobre || alFixo) poeRealceLinha(); };
     // depois de arrastar ou do zoom do usuário: os nomes do polo de novo (cabem outros); bandeirinhas seguem presas ao contorno
     map.on('moveend', () => { if (estado === 'on' && !voandoN && niv.pol && !niv.mun) poeMarcas(true); else pedeRotulos(); });
     // a caixa mudou de tamanho (tela cheia, janela): refaz o mapa e o limite do zoom; num nível, o enquadramento dele
     // (fechado, fica para o próximo Ctrl+S: abre() refaz o tamanho antes de tudo)
-    let tamAntes = '';
+    // (no estado, se ele estava inteiro à vista, continua inteiro e no meio: entrar e sair da tela cheia não corta o mapa)
+    let tamAntes = '', inteiro = true, tRes = 0;
+    map.on('resize', () => { tRes = performance.now(); });
+    map.on('moveend', () => { if (estado === 'on' && !voandoN && performance.now() - tRes > 400) inteiro = map.getBounds().pad(0.03).contains(limTO); });
     if (window.ResizeObserver) new ResizeObserver(() => {
       if (!map || estado === 'off') return;
       const k = caixa.clientWidth + 'x' + caixa.clientHeight;
       if (k === tamAntes) return;
       tamAntes = k;
+      tRes = performance.now();
       map.invalidateSize({ pan: false });
       lgsMax();
       if (estado !== 'on' || voandoN) return;
       limites(true);
       if (niv.reg) { const v = vistaDoNivel(niv); poeVista(v.c, v.z); }
+      else if (inteiro) { const v = vistaDoEstado(); poeVista(v.c, v.z); }
       poeMarcas();
     }).observe(caixa);
     sincModo();
@@ -3130,8 +3813,12 @@
       // viewreset, que redesenha as linhas e refaz os quadros)
       map.setMinZoom(z < v.z && z > v.z - 1e-6 ? z : v.z);
       // nos níveis, também a vista do enquadramento (o município da beira do estado, ou ao lado da coluna, não é empurrado)
-      const lim = limTO.pad(0.06);
-      map.setMaxBounds(niv.reg ? L.latLngBounds(lim.getSouthWest(), lim.getNorthEast()).extend(map.getBounds()) : lim);
+      // no celular, a vista do estado (entre os cartões de cima e os de baixo, vistaDoEstado: folga desigual em cima e
+      // embaixo) também cabe: sem ela o Leaflet centrava o estado de novo na caixa e ele voltava para baixo dos cartões
+      const lim = limTO.pad(0.06), mb = L.latLngBounds(lim.getSouthWest(), lim.getNorthEast());
+      if (niv.reg) mb.extend(map.getBounds());
+      else if (celular()) { const pc = map.project(v.c, v.z), h = map.getSize().divideBy(2); mb.extend(map.unproject(pc.subtract(h), v.z)).extend(map.unproject(pc.add(h), v.z)); }
+      map.setMaxBounds(niv.reg || celular() ? mb : lim);
     } else {
       map.setMaxBounds(null);
       map.setMinZoom(0);
@@ -3161,6 +3848,12 @@
 
   // ---------- animação ----------
   let estado = 'off', quadro = 0, vez = 0;              // off | carregando | abrindo | on | fechando
+  // troca de estado: o evento 'argos-sat-estado' {estado} no document (rede-t3.js e quem mais quiser acompanhar)
+  function poeEstado(e) {
+    if (estado === e) return;
+    estado = e;
+    document.dispatchEvent(new CustomEvent('argos-sat-estado', { detail: { estado: e } }));
+  }
   let focoAntes = null;                                 // o foco de antes do satélite (volta para ele)
   const tempos = {};                                    // (medidas para os testes: pedido, começo e fim da animação)
   const suave = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -3300,17 +3993,19 @@
   }
   async function abre() {
     if (estado === 'on' || estado === 'abrindo' || estado === 'carregando') return;
+    if (!caixa.clientWidth) return;                       // mapa escondido (quadro da central fora da tela): não abre às cegas
     const raiox = alvo.classList.contains('raiox');
     if (raiox) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));   // desliga o raio-X
     const voltando = estado === 'fechando';
-    estado = 'carregando';
+    poeEstado('carregando');
     tempos.pedido = performance.now();
     const ae = document.activeElement;
     if (!voltando) focoAntes = ae && ae !== document.body && !(caixaSat && caixaSat.contains(ae)) ? ae : null;
     const minha = ++vez;
     poeEstilo();
+    olhoNoMapa(true);
     if (!voltando && visId() !== visVista) camsDaVisao(true);   // a visão do mapa mudou desde a última vez
-    const tAviso = setTimeout(() => { if (estado === 'carregando') poeAviso('<b>Satélite</b><span>carregando…</span>'); }, 120);
+    const tAviso = setTimeout(() => { if (estado === 'carregando') poeAviso(avisoSimples('carregando…')); }, 120);
     const recem = !map;
     try {
       await carregaLibs();
@@ -3319,8 +4014,9 @@
       pontos.sinc();
     } catch (e) {
       clearTimeout(tAviso);
-      estado = 'off';
-      poeAviso('<b>Satélite</b><span>não carregou (sem internet?)</span>');
+      poeEstado('off');
+      olhoNoMapa(false);
+      poeAviso(avisoSimples('não carregou (sem internet?)'));
       setTimeout(() => { if (estado === 'off' && aviso) { aviso.hidden = true; lado.hidden = true; lgs.hidden = true; } }, 3500);
       return;
     }
@@ -3350,19 +4046,28 @@
       await Promise.all([pronta(fundo, 6000), pronta(nitido, 2500)]);
       if (minha !== vez || estado !== 'carregando') return;
     } else alvo.classList.add('sat-to');
-    estado = 'abrindo';
+    poeEstado('abrindo');
     tempos.anim = performance.now();
     const v = vistaDoNivel(niv);
     preBaixa(v);
     const o0 = +caixaSat.style.opacity || 0;
     const ok = await anima(v, calmo() ? 0 : DUR_ABRE, t => o0 + (1 - o0) * passo01(0, 0.7, t), e => { if (e > 0.9) alvo.classList.add('st-cobre'); });
     if (!ok || estado !== 'abrindo') return;
-    estado = 'on';
+    poeEstado('on');
     tempos.on = performance.now();
     alvo.classList.add('st-cobre');
     limites(true);
+    // (a caixa mudou de tamanho no meio da animação, ex.: a tela cheia pedida pela casca: o enquadramento de novo; no
+    // celular, também com a legenda já no lugar, que entra só agora: a vista do estado fica entre os cartões)
+    const mudou = map.getSize().x !== Math.round(caixa.clientWidth) || map.getSize().y !== Math.round(caixa.clientHeight);
+    if (mudou) map.invalidateSize({ pan: false });
     paneL.style.opacity = '1';
     poeAviso(legenda());
+    if (!niv.reg && (mudou || celular() || !map.getBounds().pad(0.03).contains(limTO))) {
+      limites(true);
+      const ve = vistaDoEstado(), c0 = map.getCenter(), p0 = map.project(c0), p1 = map.project(ve.c);
+      if (Math.abs(ve.z - map.getZoom()) > 0.01 || p0.distanceTo(p1) > 1) poeVista(ve.c, ve.z);
+    }
     // as bandeirinhas e o foco num quadro à parte: o do fim da animação já prepara as linhas e põe os quadros
     const v2 = vez;
     await new Promise(r => requestAnimationFrame(r));
@@ -3406,15 +4111,17 @@
   }
   async function fecha() {
     if (estado === 'off' || estado === 'fechando') return;
-    if (sob) { sob.hist = false; fechaAl(); }              // (sem o Voltar: o mapa dos municípios ainda mexe no histórico ao fechar)
+    tiraPino();
+    fechaAl(); fechaCartao();                              // (o mapa do alimentador por cima e o cartão saem com o satélite)
     if (estado === 'carregando') {
-      ++vez; estado = 'off'; alvo.classList.remove('sat-to', 'st-cobre', 'st-nmun');
+      ++vez; poeEstado('off'); alvo.classList.remove('sat-to', 'st-cobre', 'st-nmun');
+      olhoNoMapa(false);
       devolveLegenda();
       if (lado) { lado.hidden = true; lgs.hidden = true; }
       if (trilha) trilha.hidden = true;
       return;
     }
-    estado = 'fechando';
+    poeEstado('fechando');
     tempos.fecha = performance.now();
     cancelAnimationFrame(quadro);
     ++vez;                                                 // um voo entre níveis em andamento para aqui
@@ -3433,13 +4140,18 @@
     if (estado !== 'fechando') { caixa.classList.remove('st-salto'); return; }   // Ctrl+S de novo no meio: abre() tomou o lugar
     alvo.classList.remove('sat-to', 'st-cobre', 'st-nmun');   // nomes e bandeiras do mapa voltam enquanto o satélite se dissolve
     devolveLegenda();
+    // o olho e a barra voltam para cima do mapa dos municípios: ele fica menor; o voo de volta mira o tamanho novo (o
+    // mapa dos municípios se ajusta no quadro seguinte, ainda embaixo do satélite)
+    olhoNoMapa(false);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (estado !== 'fechando') { caixa.classList.remove('st-salto'); return; }
     caixaSat.style.visibility = 'visible';                 // (a classe saiu: fica visível até o fim)
     const v = vistaDoSvg() || vistaDoEstado(), o0 = caixaSat.style.opacity === '' ? 1 : +caixaSat.style.opacity;
     const ok = await anima(v, calmo() ? 0 : DUR_FECHA, t => o0 * (1 - passo01(0.25, 1, t)));
     caixaSat.style.visibility = '';
     caixa.classList.remove('st-salto');
     if (!ok || estado !== 'fechando') return;
-    estado = 'off';
+    poeEstado('off');
     tempos.off = performance.now();
     caixaSat.style.opacity = '0';
     rend.soltaPartes();                                    // (o canvas à parte das linhas sai da memória)
@@ -3470,10 +4182,22 @@
     poeNivel(); if (!voandoN) poeMarcas(); sincModo();
   });
   // o mapa dos municípios trocou de nível por fora com o satélite aberto (busca da barra, Voltar): o satélite acompanha
+  // (com a Fronteira desligada não há níveis aqui: o satélite só voa até a área, sem divisas; o estado inteiro, de volta)
+  let areaVista = null;
   document.addEventListener('argos-nivel', e => {
-    if (meu || estado !== 'on' || !D || !fronteira) return;
+    if (meu || estado !== 'on' || !D) return;
     const d = e.detail || {}, n = valida({ reg: d.reg, pol: d.pol, mun: d.mun });
-    if (!igual(n, niv)) vaiPara(n);
+    if (fronteira) { if (!igual(n, niv)) vaiPara(n); return; }
+    if (d.al || voandoN) return;                           // (o alimentador: quem pediu já deu o zoom nele)
+    const a = areaDe(n), k = a ? a.tipo + ':' + a.nome : '';
+    if (k === areaVista) return;
+    areaVista = k;
+    tiraPino();
+    if (!a) { const v = vistaDoEstado(); if (calmo()) map.setView(v.c, v.z, { animate: false }); else map.flyTo(v.c, v.z, { duration: 1 }); return; }
+    const c = caixa.getBoundingClientRect(), col = lado && !lado.hidden ? lado.getBoundingClientRect() : null, t = map.getSize();
+    const esq = col && t.x > 760 ? Math.min(t.x / 2.5, col.right - c.left + 16) : 24;
+    const op = { paddingTopLeft: L.point(esq, 24), paddingBottomRight: L.point(24, 24) };
+    if (calmo()) map.fitBounds(a.b, Object.assign({ animate: false }, op)); else map.flyToBounds(a.b, Object.assign({ duration: 1.1 }, op));
   });
 
   // ---------- teclado ----------
@@ -3483,61 +4207,82 @@
       if (!visivel()) return;
       e.preventDefault();                                  // sem o "Salvar página" do navegador
       if (e.repeat) return;
-      if (sob) { fechaAl(); return; }                      // o mapa do alimentador aberto por cima: volta ao satélite
       alterna();
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
+      // Ctrl+M (o modo Limpeza de faixa do mapa do alimentador): com o mapa dele aberto por cima, é dele; com um alimentador
+      // escolhido (o cartão, ou o mouse em cima da linha), abre o mapa dele já no modo
+      if (!visivel() || estado !== 'on') return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (sob) {
+        try { const w = sob.fr.contentWindow; w.focus(); w.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', ctrlKey: true, bubbles: true, cancelable: true })); } catch (er) { /* quadro saiu */ }
+        return;
+      }
+      const cod = (cartaoAl && !cartaoAl.hidden && cartaoCod) || sobre;
+      if (cod) { abreAl(cod, 'faixa'); return; }
+      avisoSob(`Clique num alimentador e use ${MAC ? '⌘M' : 'Ctrl+M'} para a limpeza de faixa`);
+      setTimeout(() => { if (!sob) avisoSob(null); }, 2600);
     } else if (e.key === 'Escape' && sob && !e.defaultPrevented) {
-      e.preventDefault(); e.stopPropagation(); fechaAl();  // o mapa do alimentador (carregando ou à vista) fecha antes
+      e.preventDefault(); e.stopPropagation(); fechaAl();   // o mapa do alimentador aberto (ou abrindo) por cima: volta ao satélite
+    } else if (e.key === 'Escape' && cartaoAl && !cartaoAl.hidden && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))) {
+      e.preventDefault(); e.stopPropagation(); fechaCartao(true);   // o cartão do alimentador sai antes
+    } else if (e.key === 'Escape' && pino && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))) {
+      e.preventDefault(); e.stopPropagation(); tiraPino();  // o ponto marcado pela busca sai antes
     } else if (e.key === 'Escape' && estado !== 'off' && estado !== 'fechando' && !e.defaultPrevented) {
       const ab = caixa.querySelector('.mt-abrindo');
       if (ab && !ab.hidden) return;                         // Esc cancela antes o "Abrindo…" do alimentador
       const ao = document.activeElement;
-      if (ao && ao.closest && ao.closest('#ativo, .mt-vis-menu')) return;   // Esc na busca ou no menu da legenda: é deles
+      if (ao && ao.closest && ao.closest('#ativo, .mt-vis-menu, .gis-cartao, .gis-vis')) return;   // Esc na busca ou no menu da legenda: é deles
       e.preventDefault();
       e.stopPropagation();                                  // o mapa não sobe de nível nem sai da tela cheia por este Esc
-      if (estado === 'on' && niv.reg) sobe(); else fecha();
+      // (o Esc é o Voltar: sobe um nível; no estado inteiro em tela cheia, sai dela, de volta à Central; fora dela, o mapa
+      // dos municípios, como antes)
+      if (estado === 'on' && niv.reg) sobe(); else if (estado === 'on' && cheia()) telaCheia(false); else fecha();
     }
   }
   window.addEventListener('keydown', tecla, true);
+  // ---------- o que as outras partes da página usam (busca-gis.js, busca-ativo.js, rede-t3.js, a casca central/) ----------
+  // abre, estado(), map(), L(): o satélite. cams(): as camadas ligadas ('nae', 'faixa', 'insp', 'imn', 'man', 'fogo'; a cada
+  // mudança, o evento 'argos-sat-cams' {cams} no document). cls(): T1, T2 e T3 ligados (o T3 é desenhado por rede-t3.js,
+  // que ouve 'argos-cls' {c: 'T3', on}). 'argos-sat-estado' {estado}: a cada troca de estado. zoomAl(cod): zoom na rede do
+  // alimentador. abreAl(cod, modo): o mapa do alimentador por cima do satélite (modo 'faixa': já no Ctrl+M); cartao(cod):
+  // o cartão dele; fechaAl(); voltar(): um passo atrás (o botão Voltar). ponto({lat, lon, titulo, sub}): voa até o ponto e marca. cheia(sim): a
+  // tela cheia do próprio mapa (a da casca central/ ao abrir o módulo Mapa). realca(cod): acende a rede (a busca, ao marcar)
+  window.ARGOS_SATMAP = { abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On }),
+    zoomAl: cod => zoomAl(cod), abreAl: (cod, modo) => abreAl(cod, modo), cartao: (cod, ll) => abreCartao(cod, ll), fechaAl: () => fechaAl(), voltar: () => voltar(), ponto: o => ponto(o), tiraPonto: () => tiraPino(), cheia: sim => telaCheia(sim),
+    realca: cod => { if (estado === 'on' && map) realca(cod && grupos.has(cod) ? cod : null); } };
+  // a tela cheia do mapa dos municípios (mapa-municipios.js: a classe .mt-cheia, o mapa cobre a janela; o botão .mt-tc e
+  // o Esc saem). Pedida por fora (sem o gesto do usuário aqui dentro), só a da página: a classe e o botão no estado certo
+  function telaCheia(sim) {
+    if (sim === undefined) return cheia();
+    sim = !!sim;
+    if (sim === cheia()) return sim;
+    if (!sim && (document.fullscreenElement || document.webkitFullscreenElement)) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); return false; }
+    alvo.classList.toggle('mt-cheia', sim);
+    document.documentElement.classList.toggle('mt-cheia-trava', sim);
+    document.dispatchEvent(new Event('fullscreenchange'));   // (o botão .mt-tc do mapa-municipios.js troca o ícone e o nome)
+    return sim;
+  }
   // ?sat=1 (link direto, para o celular sem teclado: …/teste/central/?sat=1#mapa, a casca passa o ?… ao mapa): abre o
   // satélite assim que o mapa dos municípios estiver desenhado (até 20 s)
-  // (com ?al=<COD>, o endereço do mapa do alimentador aberto aqui, abreAl: abre também o satélite e, nele, o alimentador)
+  // (?al=<COD>, o endereço antigo do mapa do alimentador aberto por cima do satélite: agora só o zoom na rede dele)
   const Q0 = new URLSearchParams(location.search), AL0 = Q0.get('al');
-  if (Q0.get('sat') === '1' || AL0) {
+  // (pedido do usuário: o mapa já abre em satélite; ?sat=0 abre no mapa dos municípios, como antes)
+  if (Q0.get('sat') !== '0' || AL0) {
+    // o olho da busca já nasce dentro do mapa (sem a barra em cima: o mapa não muda de tamanho quando o satélite abre)
+    poeEstilo(); olhoNoMapa(true);
     const t0 = Date.now();
     const tenta = () => {
-      if (svg.querySelectorAll('path').length > 100) {
+      // (só com o mapa à vista: aberto no quadro escondido da central, o satélite travava em 'abrindo')
+      if (svg.querySelectorAll('path').length > 100 && visivel() && caixa.clientWidth > 0 && !document.hidden) {
         if (estado !== 'on' && estado !== 'abrindo' && estado !== 'carregando') abre();
-        if (AL0) { const t1 = Date.now(), al = () => { if (estado === 'on' && !voandoN) { if (!sob) abreAl(AL0, true); } else if (Date.now() - t1 < 20000) setTimeout(al, 150); }; al(); }
+        if (AL0) { const t1 = Date.now(), al = () => { if (estado === 'on' && !voandoN && ativo) zoomAl(AL0); else if (Date.now() - t1 < 20000) setTimeout(al, 150); }; al(); }
         return;
       }
-      if (Date.now() - t0 < 20000) setTimeout(tenta, 200);
+      if (Date.now() - t0 < 20000 || Q0.get('sat') !== '1') setTimeout(tenta, Date.now() - t0 < 20000 ? 200 : 600);   // automático: espera o mapa aparecer, sem prazo
     };
     setTimeout(tenta, 300);
   }
-  // cartão do município: lista (abre e fecha), mouse num alimentador realça a linha dele, clique abre a página
-  caixa.addEventListener('click', e => {
-    if (!cartaoMun || !cartaoMun.contains(e.target)) return;
-    const al = e.target.closest('.st-al');
-    if (al) { abreAl(al.dataset.al); return; }
-    // "Abrir …": no site, pelo aviso "Abrindo…" do mapa dos municípios (a página do alimentador vem para o cache antes);
-    // Ctrl, ⌘, Shift e o botão do meio seguem o link como sempre
-    const ab = e.target.closest('.st-mun-a[data-p^="alimentadores/"]');
-    if (ab && window.ARGOS_PAG && window.ARGOS_PAG.abre && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !e.button) {
-      e.preventDefault(); window.ARGOS_PAG.abre(ab.dataset.p); return;
-    }
-    const b = e.target.closest('.st-mun-b');
-    if (!b) return;
-    const l = cartaoMun.querySelector('.st-mun-l'), sim = l.hidden;
-    l.hidden = !sim;
-    b.setAttribute('aria-expanded', String(sim));
-    lgsMax();
-  });
-  caixa.addEventListener('pointerover', e => {
-    if (!cartaoMun || e.pointerType !== 'mouse' || !cartaoMun.contains(e.target)) return;
-    const al = e.target.closest('.st-al');
-    realca(al ? al.dataset.al : null);
-  });
-  caixa.addEventListener('focusin', e => { const al = cartaoMun && cartaoMun.contains(e.target) && e.target.closest('.st-al'); if (al) realca(al.dataset.al); });
   // tela nova (central/): o mapa fica num quadro; com o foco na casca (dock, topo), o atalho chega lá
   try {
     const P = window.parent, fr = window.frameElement;
@@ -3577,8 +4322,24 @@
       return { dif: n, px: a.length / 4, cheios, modo: rend._img ? 'imagem' : 'canvas' };
     },
     nivel: () => Object.assign({}, niv), vai: n => vaiPara(n), sobe, voando: () => voandoN,
-    // o mapa do alimentador aberto por cima (abreAl): o código, se já está à vista, o quadro; abrir e fechar
-    alAberto: () => (sob ? { cod: sob.cod, on: sob.on, hist: sob.hist, src: sob.fr.getAttribute('src') } : null), abreAl: cod => abreAl(cod), fechaAl: () => fechaAl(), rotAl: () => rotAl,
+    // zoom na rede de um alimentador (o clique na linha não abre mais nada) e as etiquetas das OS do alimentador do mouse
+    zoomAl: cod => zoomAl(cod), rotAl: () => rotAl, pino: () => (pino ? pino.getLatLng() : null),
+    // o cartão do alimentador, o mapa dele por cima (abreAl), o Voltar e as OS de faixa
+    cartao: (cod, ll) => { abreCartao(cod, ll ? L.latLng(ll) : null); return !!cartaoAl && !cartaoAl.hidden; }, cartaoCod: () => (cartaoAl && !cartaoAl.hidden ? cartaoCod : null),
+    fechaCartao: () => fechaCartao(), abreAl: (cod, modo) => abreAl(cod, modo), fechaAl: () => fechaAl(), voltar: () => voltar(), alFixo: () => alFixo,
+    // um ponto (px da janela do quadro) em cima de uma linha do alimentador, dentro da vista (o meio de um vão)
+    ptAl: cod => {
+      const g = grupos.get(cod), b = map.getBounds().pad(-0.1), r = caixaSat.getBoundingClientRect();
+      for (const pl of g || []) {
+        const ls = pl.getLatLngs ? pl.getLatLngs() : [], fl = Array.isArray(ls[0]) ? ls : [ls];
+        for (const l of fl) for (let i = 1; i < l.length; i++) {
+          const m = L.latLng((l[i - 1].lat + l[i].lat) / 2, (l[i - 1].lng + l[i].lng) / 2);
+          if (b.contains(m)) { const p = map.latLngToContainerPoint(m); return { x: r.left + p.x, y: r.top + p.y, lat: m.lat, lng: m.lng }; }
+        }
+      }
+      return null;
+    },
+    alAberto: () => (sob ? { cod: sob.cod, on: sob.on, modo: sob.modo, src: sob.fr.getAttribute('src') } : null), osf: () => OSF, osSel: () => osSel,
     // botão Fronteira: pede true/false (como o clique no botão, com o satélite aberto); devolve a escolha
     fronteira: v => { if (v !== undefined && estado === 'on') poeFronteira(v); return fronteira; },
     // visão Limpeza: o conjunto na tela ('rede' ou 'faixa'), os km de cada situação no nível (ordem de SIT), o total do
