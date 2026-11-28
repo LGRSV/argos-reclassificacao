@@ -1,9 +1,8 @@
 # Fora do repositório público (ficam só neste PC):
-# bases com UCs (unidades consumidoras = dados de cliente) e bancos grandes
+# bancos grandes (passam do limite do GitHub)
 *.sqlite
 *.sqlite-*
 *.db
-site/dados/uc/
 # caches e temporários
 __pycache__/
 *.pyc
